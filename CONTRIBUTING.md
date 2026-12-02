@@ -101,6 +101,9 @@ assignment board. A Project board is optional and does not replace issue ownersh
    with the outcome; close it only when its work is complete. Delete completed
    branches only when they are no longer needed.
 
+If GitHub holds a workflow run for a fork PR, a maintainer can approve the run.
+The proposed changes still go through PR review.
+
 Recorded Claude/Codex review reports are review evidence, not formal GitHub
 approvals. Identify the actual reviewer and reviewed revision. When the maintainer
 also authored the PR, record their merge decision as a maintainer decision, not an

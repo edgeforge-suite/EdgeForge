@@ -134,7 +134,7 @@
     {
       "id": "studio-a11y-01-spoken-announcements",
       "title": "Studio A11y-01 spoken save-announcement closeout",
-      "summary": "OPEN KNOWN LIMITATION. One native desktop successful-save observation failed; desktop validation failure and both sub-1200px cases remain unrun. All four exact-speech observations remain required. Studio #299 / Engine #313 activated the limited exception: A11y-01 alone does not block tags/releases/publication/demos, but audience-accessible disclosure remains mandatory. No pass, certification or public contribution channel while the issue remains private.",
+      "summary": "OPEN KNOWN LIMITATION. One native desktop successful-save observation failed; desktop validation failure and both sub-1200px cases remain unrun. All four exact-speech observations remain required. Studio #299 / Engine #313 activated the limited exception: A11y-01 alone does not block tags/releases/publication/demos, but audience-accessible disclosure remains mandatory. Public observations and closeout: https://github.com/edgeforge-suite/EdgeForgeStudio/issues/11.",
       "priority": "next",
       "complexity": "Low",
       "prs_estimate": "—",
@@ -142,11 +142,11 @@
       "category": "UX",
       "repo_impact": "Studio",
       "wave": "post-v5 baseline Studio accessibility follow-up",
-      "source_doc": "docs/enterprise-readiness-roadmap.md — Current prioritized backlog (post-v4.1.1) + Studio: issue #302 and docs/studio-ux-refresh/implementation-design.md — A11y-01",
+      "source_doc": "docs/enterprise-readiness-roadmap.md — Current prioritized backlog (post-v4.1.1) + Studio: public issue #11 and docs/studio-ux-refresh/implementation-design.md — A11y-01",
       "depends_on": [
         "studio-ux-refresh-action5"
       ],
-      "last_updated": "2026-10-06"
+      "last_updated": "2026-12-01"
     },
     {
       "id": "M2-suite-vulnerability-assessment",

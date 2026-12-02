@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security policy and private reporting
+    url: https://github.com/edgeforge-suite/EdgeForge/blob/main/SECURITY.md
+    about: See SECURITY.md for the private GitHub reporting form, the security email address and fallback guidance.
