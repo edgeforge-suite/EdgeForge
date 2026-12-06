@@ -23,6 +23,8 @@ edits are distinct from import-time exclusions and do not publish old history.
 
 ## Decisions and lanes
 
+**v5.0.0 outcome (November 24 UTC):** the maintainer published [Engine](https://github.com/edgeforge-suite/EdgeForge/releases/tag/v5.0.0), [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.0) and [Knowledge Server](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer/releases/tag/v5.0.0) after their bounded source preparation (E1). The [three contributor-intake PRs and public issue queues](external-review-backlog.md#xr-5-contributor-basics) complete XR-5. G1 applies separately to future publication decisions.
+
 v5 distributes tested Engine, Studio and Knowledge Server **source repositories
 and tags**, with an informational website. No official binary/package/container
 distribution, hosted product service or production certification is selected.
@@ -119,6 +121,8 @@ authorization remain mandatory supported-deployment boundaries.
 <a id="proposed-release-sequence-and-record-identity"></a>
 
 ## Replacement cutover and release sequence
+
+**v5.0.0 outcome:** the [published Release](https://github.com/edgeforge-suite/EdgeForge/releases/tag/v5.0.0) binds all three tag targets to the [successor execution record](handover-evidence/v5-dependency-acceptance-2026-11-14.md) and the subsequent independent review.
 
 **Completed private prerequisite:** the approved tracked-tree projections were
 imported as one parentless initial commit per product repository. Exactly the
@@ -303,7 +307,7 @@ Canonical website: **https://edgeforgesuite.com**. Redirect
 to it. Use the private `edgeforge-suite/website` repository and Cloudflare
 Pages, with **Cloudflare Access-protected previews**, including the default
 `pages.dev` address; a private repository alone does not protect previews.
-Production waits for acceptance/authorization. Hosting is informational only,
+The [informational site](https://edgeforgesuite.com/) and [Studio guide](https://edgeforgesuite.com/guide/) are public. Hosting is informational only,
 not permission to expose product services.
 
 Santosh Hommaradi is the accountable maintainer. Selected routes

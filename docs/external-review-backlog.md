@@ -458,6 +458,8 @@ do not introduce broader rule/style migrations before the release.
 
 ### XR-4 One newcomer journey
 
+**v5 launch slice delivered.** See the [November 14 execution and reuse record](handover-evidence/v5-dependency-acceptance-2026-11-14.md) and the [published task-based Studio guide](https://edgeforgesuite.com/guide/).
+
 **Adopted in S8; before public launch; Studio-led/all-core; Medium.** Row 5 is
 the finish line: one supported reference environment and one representative
 sample, real app requests, supported regeneration and a task-based guide.
@@ -466,6 +468,8 @@ fixed file-count/timing claims, mandatory KS install, exhaustive manual,
 all-platform matrix, new browser framework or full M3 prerequisite.
 
 ### XR-5 Contributor basics
+
+**Public intake delivered.** [Engine templates](https://github.com/edgeforge-suite/EdgeForge/pull/9), [Studio templates](https://github.com/edgeforge-suite/EdgeForgeStudio/pull/15) and [Knowledge Server templates](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer/pull/8) are merged. Starter work is listed in [Engine](https://github.com/edgeforge-suite/EdgeForge/issues), [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/issues) and [Knowledge Server](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer/issues).
 
 **Adopted launch slice; all-core; Small plus ongoing people work.** Row 6 is
 the documentation finish line. Templates must route private security reports
