@@ -10,7 +10,7 @@
 > - [`docs/engine-mcp-design.md`](engine-mcp-design.md) — Engine MCP pattern to follow
 > - [`docs/knowledge-server-mcp-design.md`](knowledge-server-mcp-design.md) — KS MCP boundary
 > - [`docs/archive/target-state-architecture-roadmap-v1.md`](archive/target-state-architecture-roadmap-v1.md) — Phase 6 summary
-> - [`docs/studio-ux-v3-assistive-features-design.md`](../../EdgeForgeStudio/docs/studio-ux-v3-assistive-features-design.md) — LE Studio attachment points (UX v3; replaces the stale `studio-ux-v2-design.md` reference)
+> - [`docs/studio-ux-v3-assistive-features-design.md`](studio-ux-v3-assistive-features-design.md) — LE Studio attachment points (UX v3; replaces the stale `studio-ux-v2-design.md` reference)
 >
 > Cross-repo note: LE lives in its own repo (`EdgeForgeLegacyExtractor`, TBD),
 > parallel to `EdgeForgeKnowledgeServer`. It is not a module inside Engine or KS.
