@@ -2,11 +2,11 @@
   "meta": {
     "title": "EdgeForge Suite Task Tracker",
     "description": "Derived live view of pending / in-flight / parked suite work. A VIEW over the canonical roadmaps — not a competing source of truth. Update by editing this file and running build.py (see HOWTO-update.md).",
-    "snapshot_date": "2026-11-05",
+    "snapshot_date": "2026-12-05",
     "snapshots": {
-      "Engine": "Observed main @ 89f1030b75b6d7c877861cbf8d0ed1556d8315a5 (2026-11-05). #337/#338 merged: private source preparation and public-content corrections delivered with dated proof. This refresh changes publication wording only; it does not reconcile unrelated task statuses or establish final acceptance.",
-      "Studio": "Observed main @ 7d2c9410923fd8cb5699c180b772eaed4c08e074 (2026-11-05). #323 merged; font PR #322 remains deferred. Source-preparation and fixture proof remain dated evidence, not final selected-release or image acceptance.",
-      "KS-KA": "Observed main @ cda7a6364105ed5b34ef51234c9d935aba9a1eab (2026-11-05). #50 merged. Source preparation and dependency corrections remain dated evidence, not final release acceptance."
+      "Engine": "Public main @ 5dd9e7c5cadf24b06d3d088c0942240b748e2bab (2026-12-05, America/Chicago).",
+      "Studio": "Public main @ fa5e2df3dd4121006079eba6f4961d48db5ff318 (2026-12-05, America/Chicago).",
+      "KS-KA": "Public main @ 3fcf7c8c6b7dd8806b3c04678091bb5bf78e4258 (2026-12-05, America/Chicago)."
     },
     "vocabularies": {
       "status": [
@@ -54,14 +54,14 @@
       ]
     },
     "notes": [
-      "Canonical source-release authority: EF-V5-RELEASE-SCOPE-RESET revision 3 approved 2026-10-25, recorded in docs/v5-release-readiness.md. Source-prep revision 2 documents exactly three future public-import exclusions with unchanged private originals/hashes and explicit historical-replay limits. Supersedes conflicting exhaustive-M2-before-publication timing; tracker remains a derived reference, not authority or automatic work queue.",
-      "Read/write/collision corrections #327–#330 are delivered. Generic CRUD stays behind explicit gateway method/path approval; int32 remains Engine-owned post-v5. Existing Engine #335/#336 and Studio #318/#319 OPEN findings become referenced source-release known limitations, owner Santosh Hommaradi, review on upstream/advisory/dependency/recipe/next-selection/pilot changes. Required CI, fresh audits, exact-new-pair L5 and disclosure remain mandatory; broad M2 incomplete.",
-      "Current rows were reconciled against observed main and cited evidence. Older unrelated strategic/parked rows retain their source status and dated last_updated; no exhaustive backlog completion claim is made.",
+      "Canonical source-release authority: EF-V5-RELEASE-SCOPE-RESET revision 3 approved 2026-10-25, recorded in docs/v5-release-readiness.md. Source-prep revision 2 documents exactly the three public-import exclusions with unchanged private originals/hashes and explicit historical-replay limits. Supersedes conflicting exhaustive-M2-before-publication timing; tracker remains a derived reference, not authority or automatic work queue.",
+      "Read/write/collision corrections #327–#330 are delivered. Generic CRUD stays behind explicit gateway method/path approval; int32 remains Engine-owned post-v5. Existing Engine #335/#336 and Studio #318/#319 OPEN findings become referenced source-release known limitations, owner Santosh Hommaradi, review on upstream/advisory/dependency/recipe/next-selection/pilot changes. The November 14 results record the successor’s checks and limitations; broad M2 remains incomplete.",
+      "Statuses reflect available public evidence at the snapshot. Rows lacking new public evidence retain their earlier source status and last_updated date. GitHub Issues track current contributor work.",
       "Snapshot SHAs are observations, not release pins. Preserve historical v4 and dated acceptance evidence; a tracker cannot contain its own eventual merge SHA.",
       "A11y-01 remains open: one failed native save observation and three unrun cases; all four speech observations required for closeout. Studio #299 / Engine #313 activated the limited policy exception. Disclosure remains mandatory; no pass or certification is implied.",
       "Implemented, tested, accepted, released and published are distinct. Domain sample-pack acceptance proves its recorded open/export/build/independence scope, not generated runtime/database/container operation. Main CI green is not full L5.",
-      "Apache-2.0/NOTICE/DCO 1.1 without CLA and one public core are selected. edgeforge-suite is secured. Maintainer publication authorization is pending before any public exposure. Existing santosh-sh repositories remain private archives; no history import, renaming/deletion/scrubbing. Selected security/contact email and PVR routes still need activation/verification.",
-      "Three parallel private prep lanes (KS starts first; Studio and Engine independent), then reviewed frozen-tree imports, new controls/release commits/pairing, retained acceptance and independent review, verified tags, human-directed public flip/PVR/site launch. Canonical website edgeforgesuite.com; redirects and Cloudflare protected previews selected. No publication operations authorized by prep."
+      "The maintainer published v5.0.0 from all three public product repositories on November 24 (UTC). Apache-2.0, NOTICE and DCO 1.1 without a CLA apply. For current reporting routes use each repository’s SECURITY.md.",
+      "The three v5.0.0 Releases identify the accepted sources and later candidate/results commits. The informational site and Studio guide are available at https://edgeforgesuite.com/ and https://edgeforgesuite.com/guide/."
     ],
     "sequence_note": "sequence_rank retains the canonical M1 -> V2/M5a -> M2/M6 -> M3 -> M4 -> M5b guardrail (1..6). No XR ranks are invented. Priority tiers are not release gates; use each wave/source and the adopted combined execution/parallel table for v5 timing."
   },
@@ -208,7 +208,7 @@
     {
       "id": "M6-website-hosting-decision",
       "title": "Website hosting and access-control decision",
-      "summary": "Selected: informational website, edgeforgesuite.com canonical with www/edgeforgesuite.app/edgeforgecontracts.com redirects, Cloudflare Access-protected previews, owner Santosh Hommaradi. Public exposure waits for maintainer publication authorization; production after acceptance/authorization. Email receipt/replies, PVR at cutover, logs/retention/telemetry/TLS/artifact/rollback checks remain pending. No live product services.",
+      "summary": "The informational site and Studio guide are public. The M6 controls also cover protected previews, provider retention, telemetry and rollback. The public site alone establishes only the hosting outcome; use each repository’s SECURITY.md for current reporting routes.",
       "priority": "now",
       "complexity": "Small-Med",
       "prs_estimate": "—",
@@ -218,7 +218,7 @@
       "wave": "Before website hosting / M6",
       "source_doc": "docs/v5-release-readiness.md — M6 hosting and contact gates",
       "depends_on": [],
-      "last_updated": "2026-11-05",
+      "last_updated": "2026-12-05",
       "sequence_rank": 3
     },
     {
@@ -292,11 +292,11 @@
     {
       "id": "S8-adopter-onboarding-bundle",
       "title": "Curated adopter onboarding bundle",
-      "summary": "XR-4 launch slice: one clean supported reference environment completes sample open/review, generation, build/run, change and supported regeneration. Short task-based Studio guide plus automatic actual-response/preservation proof; reuse sample packs and existing helpers. KS optional; no exhaustive manual/platform matrix or new harness. Studio leads; final proof uses selected compatible revisions.",
+      "summary": "The v5 Account walkthrough covers generation, real create/read requests and additive regeneration with developer-file preservation. The November 14 results qualify reuse of the browser and Java proof. The illustrated Studio guide is available at https://edgeforgesuite.com/guide/. Coverage is limited to the documented reference setup.",
       "priority": "now",
       "complexity": "Med",
       "prs_estimate": "—",
-      "status": "pending",
+      "status": "done",
       "category": "Docs-hygiene",
       "repo_impact": "all-core",
       "wave": "Before public launch / S8 / XR-4",
@@ -304,12 +304,12 @@
       "depends_on": [
         "S1-domain-sample-packs"
       ],
-      "last_updated": "2026-10-06"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "E2",
       "title": "Decisions record (docs/decisions/)",
-      "summary": "docs/decisions/ exists with ADRs 0001–0005 (architecture). Remaining is recording the open project and adopter-local decisions as ADRs — most are tracked individually (G1 maintainer authorization, KS-B5, the gate-* items; parent_reference 2a is now parked), so the residual is light.",
+      "summary": "docs/decisions/ exists with ADRs 0001–0005 (architecture). Remaining is recording the open project and adopter-local decisions as ADRs — most are tracked individually (KS-B5, the gate-* items; parent_reference 2a is now parked), so the residual is light.",
       "priority": "later",
       "complexity": "Low-Med",
       "prs_estimate": "1",
@@ -319,22 +319,22 @@
       "wave": "Wave 3 (hygiene)",
       "source_doc": "docs/enterprise-readiness-roadmap.md — Docs & Decision Hygiene §E2 + Appendix item 22",
       "depends_on": [],
-      "last_updated": "2026-11-06"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "E1",
       "title": "Docs consolidation + bounded staleness sweep across core repos",
-      "summary": "Engine scope-reset rev3/source-prep lane: approved Apache-2.0/NOTICE/DCO/SPDX, truthful claims, new repository URLs, privacy/attribution and canonical policy/tracker. KS/Studio prep independent and not marked complete here. Later imports, release versions/new SHA pairing, final acceptance/tags/publication are separate. No broad archive cleanup or new evidence tooling.",
+      "summary": "The bounded v5 preparation and public-content pass shipped in Engine, Studio and Knowledge Server. Each repository publishes its release scope, disclosures, terms and reporting guidance. Broader post-v5 documentation and archive work is separate.",
       "priority": "now",
       "complexity": "Low",
       "prs_estimate": "—",
-      "status": "in-progress",
+      "status": "done",
       "category": "Docs-hygiene",
       "repo_impact": "all-core",
       "wave": "Parallel private source preparation",
       "source_doc": "docs/v5-release-readiness.md — Decisions and lanes",
       "depends_on": [],
-      "last_updated": "2026-10-25"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "suite-baseline-tag",
@@ -1810,17 +1810,17 @@
     {
       "id": "G1",
       "title": "Maintainer publication authorization",
-      "summary": "Apache-2.0, short NOTICE, DCO 1.1 without CLA and copyright Santosh Hommaradi are selected under approved scope-reset rev3. Maintainer publication authorization remains pending before public repositories/previews/site; applicable rights and permissions must be verified, with supporting non-public records private. Private preparation may proceed. Adopter usage/operating review stays separate.",
+      "summary": "The maintainer published the three v5.0.0 Releases on November 24 (UTC). This closes the publication decision for that cutover only. Adopters still assess their own use and operating obligations.",
       "priority": "now",
       "complexity": "—",
       "prs_estimate": "—",
-      "status": "pending",
+      "status": "done",
       "category": "Enterprise-readiness",
       "repo_impact": "all-core",
       "wave": "Before public exposure / maintainer",
       "source_doc": "docs/v5-release-readiness.md — Decisions and lanes",
       "depends_on": [],
-      "last_updated": "2026-11-06"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "G6",
@@ -1870,11 +1870,11 @@
     {
       "id": "gate-release-matrix",
       "title": "Single public-ready v5 tag: pairing and coordinated acceptance",
-      "summary": "Fresh private repositories under secured edgeforge-suite, one reviewed tree import each without old history. Configure controls; set later release versions and exact new source SHAs; retain required repo/generated checks, fresh audits, selected Studio-image build/run, no-skipped-success L5, newcomer/security QA and final independent review. Later pairing/evidence commits are not tested source commits. Verify tags; human public flip/PVR/site follows maintainer publication authorization and route checks. No exhaustive M2 source-release gate.",
+      "summary": "The three public v5.0.0 Releases identify the accepted E/S/K tags and separate P/R records. The November 14 results document source CI, strict dependency audits, the selected image, full L5 and qualified reuse. The Releases record the later independent review. Broad M2 remains open.",
       "priority": "now",
       "complexity": "—",
       "prs_estimate": "—",
-      "status": "pending",
+      "status": "done",
       "category": "Enterprise-readiness",
       "repo_impact": "all-core",
       "wave": "After parallel prep / acceptance then authorized publication",
@@ -1885,7 +1885,7 @@
         "S8-adopter-onboarding-bundle",
         "XR-5"
       ],
-      "last_updated": "2026-11-05"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "gate-scanners-inhouse",
@@ -2424,7 +2424,7 @@
     {
       "id": "sec-suite-evidence-repair",
       "title": "Security-evidence repair + continuous enforcement (P1-6)",
-      "summary": "PARTIAL. Studio #309 delivered bounded adversarial Studio-to-Engine/KS callers, symlink preflight and regeneration repair with actual child proof. Reuse it. Current selected-pair acceptance remains required; direct-Engine/nested-input and host-writer limitations need scoped disposition. Continuous cross-repo enforcement remains post-v5 M3, not another pre-v5 harness.",
+      "summary": "PARTIAL. Studio #309 delivered bounded adversarial Studio-to-Engine/KS callers, symlink preflight and regeneration repair with actual child proof. Reuse it. The November 14 results record 42 live-sibling handoff tests and full L5 at the accepted sources; direct-Engine/nested-input and host-writer limitations need scoped disposition. Continuous cross-repo enforcement remains post-v5 M3, not another pre-v5 harness.",
       "priority": "next",
       "complexity": "M",
       "prs_estimate": "—",
@@ -2432,9 +2432,9 @@
       "category": "Enterprise-readiness",
       "repo_impact": "all-core",
       "wave": "Final acceptance / later M3 enforcement",
-      "source_doc": "docs/suite-security-review-backlog.md — P1-6 current bounded delivery",
+      "source_doc": "docs/suite-security-review-backlog.md — P1-6 current bounded delivery + docs/handover-evidence/v5-dependency-acceptance-2026-11-14.md — Executed proof and justified reuse",
       "depends_on": [],
-      "last_updated": "2026-10-06"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "genapp-handoff-residual",
@@ -2550,7 +2550,7 @@
     {
       "id": "XR-3",
       "title": "Pin and enforce existing lint rules",
-      "summary": "First small post-v5 CI improvement under post-deeper-ci: pin existing checker/rules, clean baseline, prove deliberate violation fails enforced merge check. Settings changes require authorization; no broad rule migration or typing in this slice.",
+      "summary": "First small post-v5 CI improvement under post-deeper-ci: pin existing checker/rules, clean baseline, prove deliberate violation fails enforced merge check. Settings changes require authorization; no broad rule migration or typing in this slice. The Studio slice is tracked at https://github.com/edgeforge-suite/EdgeForgeStudio/issues/14.",
       "priority": "next",
       "complexity": "Small",
       "prs_estimate": "—",
@@ -2560,22 +2560,22 @@
       "wave": "Post-v5 first CI improvement",
       "source_doc": "docs/external-review-backlog.md — XR-3 Blocking lint after v5",
       "depends_on": [],
-      "last_updated": "2026-10-06"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "XR-5",
       "title": "Public contributor basics",
-      "summary": "Public contributor basics under approved source-release model: Apache-2.0, DCO1.1 sign-off without CLA, maintainer-controlled PR review, private security routing and bounded starter drafts. Engine preparation is not sibling completion. Publish channels only after verification; recruitment is not a release gate.",
+      "summary": "All three repos publish issue templates, contribution rules and private security routing. Seven bounded contributor issues are public across the Suite. Contributor recruitment remains ongoing.",
       "priority": "now",
       "complexity": "Small plus ongoing people work",
       "prs_estimate": "—",
-      "status": "pending",
+      "status": "done",
       "category": "Docs-hygiene",
       "repo_impact": "all-core",
       "wave": "Before public launch",
       "source_doc": "docs/v5-release-readiness.md — Decisions and lanes",
       "depends_on": [],
-      "last_updated": "2026-10-25"
+      "last_updated": "2026-12-05"
     },
     {
       "id": "QG-C1",
