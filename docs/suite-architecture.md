@@ -164,7 +164,7 @@ for the full local-run and MCP-client config detail.)
 | Change the **Knowledge Assist user experience** | [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio) |
 | Change **indexing or retrieval** | [Knowledge Server](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer) |
 | Change **runtime / scenario checks** | [Engine smoke scripts](https://github.com/edgeforge-suite/EdgeForge/tree/main/scripts/smoke) for generated-app compile, regeneration, and runtime checks, plus L5 orchestration. [Engine tests](https://github.com/edgeforge-suite/EdgeForge/tree/main/tests) for pytest unit and integration coverage and contract fixtures. |
-| Change the **manifest / contract schema** | Engine owns [`appbuilder/schema/manifest-v2.schema.json`](../appbuilder/schema/manifest-v2.schema.json). |
+| Change the **manifest / contract schema** | Engine owns [`appbuilder/schema/manifest-v2.schema.json`](../appbuilder/schema/manifest-v2.schema.json); field guide: [`docs/manifest-schema.md`](manifest-schema.md). |
 | Understand the **handoff/enterprise-readiness plan** | [`docs/enterprise-readiness-roadmap.md`](enterprise-readiness-roadmap.md) (master tracker) |
 | Answer an **import / compliance question** (license, secrets, telemetry, standalone, portability) | [`docs/compliance-and-portability.md`](compliance-and-portability.md) |
 | Understand the **trust boundaries / attack surface** (security architect's view) | [`docs/security-boundary-map.md`](security-boundary-map.md) |
