@@ -134,6 +134,8 @@ maturity · support/ownership finalization.
 
 ## Adopted v5 release and public-launch plan
 
+**Plan as adopted in October 2026.** For the resulting product releases, see the [November 24 cutover outcome](v5-release-readiness.md#decisions-and-lanes); the [informational site](https://edgeforgesuite.com/) is now public.
+
 **Supersession (2026-10-25): EF-V5-RELEASE-SCOPE-RESET revision 3 is approved.**
 The [current source-release policy](v5-release-readiness.md) replaces the older
 M2-before-publication deadline and old-repository E/P/R/M procedure. Retain
@@ -276,7 +278,7 @@ demand- or evidence-driven follow-on work.
 | 1 | **M1 — COMPLETE** | Known security follow-ups: hardened SAAJ factory, design-time XSD/WSDL parser bounds, Engine OpenAPI-fetch SSRF posture, and operator-console exposure guidance | Engine + generated apps / S-M | Completed by Engine PRs #276/#277/#278/#281; retained as the closed guardrail anchor |
 | 2 | **M5a — COMPLETE** | Staging handoff production semantics: durable run identity, restart, and idempotency | Engine + generated apps / M-L | M5a-S1 through M5a-S4 are delivered after complete V2-X. Valid opted-in packages may generate/plan/apply, and their failed run-identity harness checks are blocking without changing legacy warning behavior. M3 owns later registration of the reserved scenarios. |
 | 3 | **M2 — IN PROGRESS** | Continuing vulnerability assessment, coverage and disposition programme | all core + generated apps / M-L | Engine #335/#336 deliver the latest bounded Python/plugin corrections and decision records. Historical image/Maven identities and OPEN statuses remain. Under approved scope-reset revision 3, exhaustive closure and new Ubuntu/Jackson investigations are not source-release prerequisites. Use [known limitations and retained gates](v5-release-readiness.md#source-release-known-limitations-and-m2); required audits/checks and actual shipped defects still block. No broad M2 or production clearance. |
-| 4 | **M6** | Informational website and reporting-route cutover | suite / S decision; M wiring | Canonical edgeforgesuite.com, www/edgeforgesuite.app/edgeforgecontracts.com redirects, Cloudflare protected previews, accountable maintainer Santosh Hommaradi selected. Email/PVR activation, provider logs/retention, telemetry, TLS, artifact, deployment and rollback proof remain pending under [M6](v5-release-readiness.md#m6-hosting-and-contact-gates). No live product service; no public exposure before maintainer publication authorization. |
+| 4 | **M6** | Informational website and reporting-route cutover | suite / S decision; M wiring | Canonical edgeforgesuite.com, www/edgeforgesuite.app/edgeforgecontracts.com redirects, Cloudflare protected previews, accountable maintainer Santosh Hommaradi selected. The [informational site](https://edgeforgesuite.com/) is live; [M6](v5-release-readiness.md#m6-hosting-and-contact-gates) also covers operator-side controls and rollback. Product services remain self-managed. |
 | 5 | **M3** | Change-aware Suite Verification Pack built **on** L0-L5: scenario registry, reusable synthetic inputs/expected outputs, affected-test selection, bounded deterministic replay, a SHA-moved-triggered full run + weekly heartbeat (the gated design replaced unconditional nightly), and sanitized evidence bundles | all core / M-L | Retain PR-24's completed checklist as repeatable default-on regression/evidence coverage; do not create a second harness. A narrow post-PR-24 amendment must replace the design's removed rollout-flag assumptions before VS0/VS1/V-ACT build |
 | 6 | **M4** | Generated-app enterprise agent guardrails: retain factual `agent-context.md`, add an adopter-owned policy seam, explicit ownership/contract rules, required verification commands, and human/enterprise-policy precedence | Engine + generated apps / M | Design first; tool-specific agent files remain opt-in; no manifest-v2 semantic change |
 | 7 | **M5b** | Remaining generated-app operational baseline: separate probes, CRUD structured logging, and CI descriptor | Engine + generated apps / M | After the risk-critical slices above; may run Engine-parallel when ownership is clear |
@@ -287,7 +289,7 @@ demand- or evidence-driven follow-on work.
 |---|---|---|---|---|
 | 1 | **S1 — COMPLETE** | Loadable synthetic Domain Sample Packs aligned to the website's Financial Services, Healthcare/Payer Operations, and Insurance lenses | Studio + Engine fixtures / S-M | [Pinned 2026-09-04 acceptance](test-results/domain-sample-packs-2026-09-04.md) completed open/export/generate/build/independence proof. Not generated-app runtime or database/container proof; reuse in S8, without claiming current-pin acceptance. |
 | 2 | **S9** | Bounded docs-staleness sweep across Engine, Studio, and KS | all core / S | May start now as one controlled chore batch; use the confirmed checklist below |
-| 3 | **S8** | Curated onboarding bundle plus XR-4's task-based Studio guide and one automatic newcomer journey | Studio-led / M | Before public launch; S1 is delivered. [XR-4 criteria](external-review-backlog.md#xr-4-one-newcomer-journey): one clean reference setup, real generated-app responses, supported change/regeneration and troubleshooting. Reuse proof helpers; no exhaustive manual/platform matrix. |
+| 3 | **S8 — launch slice delivered** | Curated onboarding bundle plus XR-4's task-based Studio guide and one automatic newcomer journey | Studio-led / M | Before public launch; S1 is delivered. [XR-4 criteria](external-review-backlog.md#xr-4-one-newcomer-journey): one clean reference setup, real generated-app responses, supported change/regeneration and troubleshooting. Reuse proof helpers; no exhaustive manual/platform matrix. |
 | 4 | **S2** | Workbook-driven bulk pre-population, absorbing D1 layout-template upload into the deterministic reviewable seed-patch model | Studio / M-L | PR-13 and PR-15 are merged and the UX refresh is now default; take a fresh capture/design pass against the shipped UX before defining a build contract. Do not start a competing UI path |
 | 5 | **S3** | Printable Review Dossier for contracts, mappings, rules, provenance, readiness, and decisions | Studio / M | PR-24 is complete; define the render model when this item reaches its ordered slot. Design it to slot into, not duplicate, the handover-evidence structure |
 | 6 | **S4** | Minimal source-conflict vocabulary for authored state vs re-inspected evidence | Studio + KS / M | Design now; keep it bounded to the semantics S5/S6 need, not a suite ontology |
@@ -345,9 +347,7 @@ are owner-tagged and run alongside onboarding.
 
 - **G1. Publication authority — maintainer gate.** Apache-2.0,
   NOTICE, DCO 1.1 without a CLA and copyright Santosh Hommaradi are selected.
-  Maintainer publication authorization remains pending
-  before any public exposure, not private preparation. Keep correspondence
-  private. This supersedes the earlier unselected/proprietary license wording.
+  For the v5 cutover the maintainer published [the approved source releases](v5-release-readiness.md#decisions-and-lanes). Keep correspondence private. This supersedes the earlier unselected/proprietary license wording.
   Adopters still separately review their usage and operating obligations;
   they do not choose the project's license. See the approved [release policy](v5-release-readiness.md).
 - **G2. Governance stubs — `[cheap-now]`.** `SECURITY.md`, `CONTRIBUTING.md` (promote the
@@ -739,8 +739,7 @@ follow the same patterns and reference this master roadmap.
 - [ ] 22. **E2** Decisions record (`docs/decisions/`) — Low‑Med — Engine — 1
 
 **Publication and adopter gates — distinct owners**
-- [ ] **G1** Publication authorization — the maintainer verifies applicable rights
-      and permissions before public exposure. Adopters separately assess their use.
+- [x] **G1** v5 publication — see the [public product releases](v5-release-readiness.md#decisions-and-lanes). Adopters separately assess their use.
 - [ ] **G6** shared-specs consumption model — adopters choose their mode; project
       support follows ordinary contribution and review, without an implementation commitment
 - [ ] Deploy/operate the P1-5-required authenticated gateway (generated-app auth **default** is
