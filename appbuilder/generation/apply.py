@@ -70,8 +70,6 @@ def apply_change_plan(
         _validate_computed_read_runtime_support(metadata)
     package_path = Path(package_dir)
     plan, managed_files = _build_change_plan(metadata=metadata, package_dir=package_path)
-    if managed_files is not None:
-        package_path = managed_files.package
     if plan["plan_hash"] != approved_plan_hash:
         raise ValueError(
             "Approved Change Plan hash does not match the current package state. "
@@ -143,7 +141,7 @@ def apply_change_plan(
         with _approved_apply_context(managed_files):
             generation_report = generate_application(
                 metadata,
-                package_path,
+                managed_files.package if managed_files is not None else package_path,
                 source_manifest=source_manifest,
                 generation_run_id=generation_run_id,
             )

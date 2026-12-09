@@ -457,10 +457,10 @@ def test_unsafe_pom_has_its_own_refusal(example, tmp_path, capsys, monkeypatch, 
     app = tmp_path / "app"
     if kind == "lone-dangling":
         app.mkdir()
+        approved_hash = "0" * 64
     else:
         generate(metadata, app)
-    approved = plan_for(metadata, app)
-    if kind != "lone-dangling":
+        approved_hash = plan_for(metadata, app)["plan_hash"]
         (app / POM).rename(tmp_path / "valid.xml")
     if kind == "directory":
         (app / POM).mkdir()
@@ -482,7 +482,7 @@ def test_unsafe_pom_has_its_own_refusal(example, tmp_path, capsys, monkeypatch, 
     for command in (
         ["plan", "--package", str(app)],
         ["generate", "--output", str(app)],
-        ["apply", "--package", str(app), "--approved-plan-hash", approved["plan_hash"]],
+        ["apply", "--package", str(app), "--approved-plan-hash", approved_hash],
     ):
         assert main([*command, "--manifest", str(example)]) == 1
         captured = capsys.readouterr()
@@ -650,6 +650,48 @@ def migrations(app):
         path.name: path.read_bytes()
         for path in app.glob("src/main/resources/db/migration/V*.sql")
     }
+
+
+@pytest.mark.parametrize("scenario", ["stale-plan", "failed-apply"])
+def test_symlinked_build_destination_preserves_plan_and_rollback(
+    example, tmp_path, monkeypatch, scenario,
+):
+    metadata = build_metadata_project(example)
+    app = tmp_path / "build" / "app"
+    generate(metadata, app)
+    alias = tmp_path / "alias"
+    alias.symlink_to(app, target_is_directory=True)
+    proposed = evolved_metadata(metadata)
+    approved = plan_for(proposed, alias)
+    readme = app / "README.md"
+    baseline = app / "db/schema-baseline.json"
+
+    if scenario == "stale-plan":
+        readme.write_bytes(readme.read_bytes() + b"\nAdopter note.\n")
+        refreshed = plan_for(proposed, alias)
+        assert refreshed["file_impacts"] == approved["file_impacts"]
+        assert refreshed["package_state_hash"] != approved["package_state_hash"]
+        refuse_without_writes(app, "hash does not match", lambda: apply(proposed, alias, approved))
+        return
+
+    before = snapshot(app, directory_times=False)
+    generate_application = apply_module.generate_application
+
+    def fail_after_generation(*args, **kwargs):
+        report = generate_application(*args, **kwargs)
+        assert report.harness_report.passed
+        assert report.output_dir == app.resolve()
+        assert readme.read_bytes() != before["README.md"][1]
+        assert baseline.read_bytes() != before["db/schema-baseline.json"][1]
+        raise RuntimeError("injected failure after generation")
+
+    monkeypatch.setattr(apply_module, "generate_application", fail_after_generation)
+    with pytest.raises(RuntimeError, match="injected failure after generation"):
+        apply_change_plan(
+            metadata=proposed, package_dir=alias, approved_plan_hash=approved["plan_hash"],
+            generation_run_id="failed-apply",
+        )
+    assert snapshot(app, directory_times=False) == before
 
 
 @pytest.mark.parametrize(
