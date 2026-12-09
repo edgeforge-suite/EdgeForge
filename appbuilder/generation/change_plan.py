@@ -71,6 +71,7 @@ def _build_change_plan(
     managed_files = None
     if metadata.app_archetype == AppArchetype.CRUD:
         managed_files = inspect_managed_files(metadata, target_profile, package_path)
+        package_path = managed_files.package
     else:
         require_compatible_package(package_path, target_profile)
     generation_context = detect_generation_context(package_path)

@@ -440,10 +440,14 @@ not have this protection.
 
 On a clean repeat, Engine accepts either a retained digest match or a match to
 the proposed output. The latter comparison uses the real renderer and tolerates
-the generation run ID, a valid source-manifest label, and CRLF versus LF. It
-allows an unedited v5.0.0 package to enroll after success. It also allows a retry
-if a failed Generate already installed the same proposed content. The record
-advances only after the harness and final metadata writes succeed.
+the generation run ID, a valid source-manifest label, and CRLF versus LF.
+To enroll a v5.0.0 package, run Generate with the inputs that produced it before
+changing the manifest. For example, renaming the app before enrollment can
+flag `pom.xml`. If you have already changed the inputs, review the flagged
+replacement with Engine plan and apply and acknowledge it explicitly.
+The comparison also allows a retry if a failed Generate already installed the
+same proposed content. The record advances only after the harness and final
+metadata writes succeed.
 
 Change Plan 1.1 lists file impacts, including flagged paths in `warnings`.
 Review each flagged path and keep a copy of any customization before replacing
@@ -459,6 +463,10 @@ appbuilder apply --manifest app-definition.yaml --package generated-app \
 Supply only the acknowledgements from the approved plan. Generate does not
 take acknowledgements. Make a fresh plan after changes to the package or
 when upgrading from Change Plan 1.0.
+
+Studio v5.0.1 shows the warnings from Change Plan 1.1. For a flagged plan, use
+the Engine CLI to review and apply the acknowledgements because Studio v5.0.1
+managed Apply cannot supply them.
 
 If only `pom.xml` is missing from an existing package, restore that package's
 own trusted copy from version control or backup, then make a fresh plan. If

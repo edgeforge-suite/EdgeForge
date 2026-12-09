@@ -246,10 +246,10 @@ def _generate_crud_application(
             "at least one field is present in the manifest before generating."
         )
     target_profile = TARGET_PROFILES[metadata.target_profile]
-    output_path = Path(output_dir)
     direct = managed_files is None
     if managed_files is None:
-        managed_files = inspect_managed_files(metadata, target_profile, output_path)
+        managed_files = inspect_managed_files(metadata, target_profile, Path(output_dir))
+    output_path = managed_files.package
     generation_context = detect_generation_context(output_path)
     _require_committed_run_semantics_schema(
         metadata=metadata,

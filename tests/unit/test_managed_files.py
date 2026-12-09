@@ -186,6 +186,44 @@ def test_fresh_generate_and_clean_repeat(example, tmp_path, kind):
     assert snapshot(app, directory_times=False) == expected
 
 
+def test_cli_generate_plan_and_acknowledged_apply_through_symlinked_root(
+    example, tmp_path, capsys, monkeypatch,
+):
+    monkeypatch.delenv(ALLOWED_ROOTS_ENV, raising=False)
+    metadata = build_metadata_project(example)
+    app = tmp_path / "app"
+    app.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(app, target_is_directory=True)
+
+    generation = [
+        "generate", "--manifest", str(example), "--output", str(alias),
+        "--generation-run-id", RUN,
+    ]
+    assert main(generation) == 0, capsys.readouterr().err
+    original = snapshot(app, directory_times=False)
+    assert (app / RECORD).is_file()
+    assert main(generation) == 0, capsys.readouterr().err
+    assert snapshot(app, directory_times=False) == original
+    capsys.readouterr()
+
+    edit_file(app / DOCKERFILE, "edit")
+    before_plan = snapshot(app)
+    assert main(["plan", "--manifest", str(example), "--package", str(alias)]) == 0
+    approved = json.loads(capsys.readouterr().out)
+    assert snapshot(app) == before_plan
+    assert flagged(approved) == {(DOCKERFILE, "replace")}
+    assert approved["plan_hash"] == plan_for(metadata, app)["plan_hash"]
+
+    assert main([
+        "apply", "--manifest", str(example), "--package", str(alias),
+        "--approved-plan-hash", approved["plan_hash"], "--generation-run-id", RUN,
+        "--acknowledge-file", "replace", DOCKERFILE,
+    ]) == 0, capsys.readouterr().err
+    assert snapshot(app, directory_times=False) == original
+    assert alias.readlink() == app
+
+
 def test_unrecognized_directory_with_dockerfile_collision(example, tmp_path):
     metadata = build_metadata_project(example)
     app = tmp_path / "app"
@@ -304,6 +342,26 @@ def test_exact_acknowledgements_and_plan_hash_bind_unmarked_bytes_and_record(exa
     assert flagged(plan_for(metadata, app)) == set()
 
 
+def test_line_endings_on_unmarked_covered_file_invalidate_approved_plan(example, tmp_path):
+    metadata = build_metadata_project(example)
+    app = tmp_path / "app"
+    generate(metadata, app)
+    dockerfile = app / DOCKERFILE
+    edit_file(dockerfile, "remove-marker")
+    approved = plan_for(metadata, app)
+    acknowledgements = ((DOCKERFILE, "replace"),)
+    assert flagged(approved) == set(acknowledgements)
+
+    dockerfile.write_bytes(dockerfile.read_bytes().replace(b"\n", b"\r\n"))
+    refreshed = plan_for(metadata, app)
+    assert refreshed["package_state_hash"] == approved["package_state_hash"]
+    assert refreshed["file_impacts"] == approved["file_impacts"]
+    assert refreshed["plan_hash"] != approved["plan_hash"]
+    refuse_without_writes(
+        app, "hash does not match", lambda: apply(metadata, app, approved, acknowledgements),
+    )
+
+
 @pytest.mark.parametrize("profile", PROFILES)
 @pytest.mark.parametrize("folder", ["recorded", "released", "record-only"])
 def test_missing_pom_refuses_every_transport_and_recovers(
@@ -394,26 +452,48 @@ def test_approved_pom_replacement_cannot_recreate_deleted_pom(example, tmp_path)
 
 
 @pytest.mark.parametrize("kind", ["directory", "dangling", "valid-symlink", "lone-dangling"])
-def test_unsafe_pom_has_its_own_refusal(example, tmp_path, kind):
+def test_unsafe_pom_has_its_own_refusal(example, tmp_path, capsys, monkeypatch, kind):
     metadata = build_metadata_project(example)
     app = tmp_path / "app"
     if kind == "lone-dangling":
         app.mkdir()
     else:
         generate(metadata, app)
+    approved = plan_for(metadata, app)
+    if kind != "lone-dangling":
         (app / POM).rename(tmp_path / "valid.xml")
     if kind == "directory":
         (app / POM).mkdir()
     else:
         name = "valid.xml" if kind == "valid-symlink" else "missing.xml"
         (app / POM).symlink_to(tmp_path / name)
-    before = snapshot(app)
+    before = snapshot(tmp_path)
+
+    def assert_unsafe_refusal(message):
+        assert "Unsafe managed-file path: pom.xml" in message
+        assert "is missing from this managed package" not in message
+        assert "Unsupported existing package transition" not in message
+        assert snapshot(tmp_path) == before
+
     for operation in (lambda: generate(metadata, app), lambda: plan_for(metadata, app)):
         with pytest.raises(ValueError, match=r"Unsafe managed-file path: pom\.xml") as exc:
             operation()
-        assert "is missing from this managed package" not in str(exc.value)
-        assert "Unsupported existing package transition" not in str(exc.value)
-        assert snapshot(app) == before
+        assert_unsafe_refusal(str(exc.value))
+    for command in (
+        ["plan", "--package", str(app)],
+        ["generate", "--output", str(app)],
+        ["apply", "--package", str(app), "--approved-plan-hash", approved["plan_hash"]],
+    ):
+        assert main([*command, "--manifest", str(example)]) == 1
+        captured = capsys.readouterr()
+        assert not captured.out
+        assert_unsafe_refusal(captured.err)
+
+    monkeypatch.setenv(ALLOWED_ROOTS_ENV, str(tmp_path))
+    result = generate_app(str(example), str(app))
+    assert not result.success
+    assert not result.files_written
+    assert_unsafe_refusal(" ".join(result.errors))
 
 
 def test_text_fidelity_and_raw_staleness(example, tmp_path):
@@ -532,16 +612,28 @@ def test_refuses_invalid_managed_record(example, tmp_path, state):
         refuse_without_writes(app, "Invalid managed-file record", command)
 
 
-@pytest.mark.parametrize("relative", [YAML, DOCKERFILE, AUDIT])
-def test_does_not_follow_other_unsafe_destinations(example, tmp_path, relative):
+@pytest.mark.parametrize(
+    ("relative", "kind"),
+    [(relative, kind) for relative in (YAML, DOCKERFILE, AUDIT)
+     for kind in ("dangling", "directory")] + [(YAML, "linked-parent")],
+)
+def test_refuses_other_unsafe_destinations(example, tmp_path, relative, kind):
     metadata = build_metadata_project(example)
     app = tmp_path / "app"
     generate(metadata, app)
     destination = app / relative
-    destination.unlink()
-    destination.symlink_to(tmp_path / "external")
-    refuse_without_writes(app, UNSAFE, lambda: plan_for(metadata, app))
-    refuse_without_writes(app, UNSAFE, lambda: generate(metadata, app))
+    if kind == "linked-parent":
+        retained = tmp_path / "retained-resources"
+        destination.parent.rename(retained)
+        destination.parent.symlink_to(retained, target_is_directory=True)
+    else:
+        destination.unlink()
+        if kind == "directory":
+            destination.mkdir()
+        else:
+            destination.symlink_to(tmp_path / "unused")
+    refuse_without_writes(tmp_path, UNSAFE, lambda: plan_for(metadata, app))
+    refuse_without_writes(tmp_path, UNSAFE, lambda: generate(metadata, app))
 
 
 def evolved_metadata(metadata):

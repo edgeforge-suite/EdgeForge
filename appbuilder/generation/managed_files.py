@@ -230,6 +230,10 @@ def inspect_managed_files(
 ) -> ManagedFiles:
     """Read and validate the record, POM, framework, and covered destinations."""
 
+    # The caller selects the package root. Retain its target for this operation
+    # and keep checking every segment underneath it without following links.
+    if package.is_symlink():
+        package = package.resolve(strict=True)
     build_renderers = crud_build_renderers()
     record = _read_file(package, RECORD_PATH)
     recorded = _parse_record(record, build_renderers.keys()) if record else {}

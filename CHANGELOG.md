@@ -25,6 +25,9 @@ their own.
   path/action acknowledgements to the approved hash. Re-plan saved 1.0
   approvals. Direct Generate refuses unverified replacement, and Engine
   requires restoration of a missing POM in an existing package.
+- Studio v5.0.1 previews Change Plan 1.1 warnings. Applying a flagged plan
+  requires the Engine CLI because Studio managed Apply cannot send file
+  acknowledgements.
 
 ## [5.0.0] — source preparation
 
