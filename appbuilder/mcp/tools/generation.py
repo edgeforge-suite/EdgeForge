@@ -81,9 +81,12 @@ def generate_app(manifest_path: str, output_dir: str) -> GenerationResult:
             errors=[str(exc)],
         )
 
+    written = list(report.files_created)
+    if report.managed_file_record is not None:
+        written.append(report.managed_file_record)
     files_written = sorted(
         path.resolve().relative_to(resolved_output_dir).as_posix()
-        for path in report.files_created
+        for path in written
     )
     return GenerationResult(
         success=True,

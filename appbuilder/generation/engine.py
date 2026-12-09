@@ -30,6 +30,12 @@ from .java_emitter import (  # import emit_demo_controller
 )
 from .kafka_build_emitter import emit as emit_kafka_build_files
 from .kafka_emitter import emit as emit_kafka_sources
+from .managed_files import (
+    ManagedFiles,
+    _apply_managed_files,
+    classify_managed_files,
+    inspect_managed_files,
+)
 from .passthrough_emitter import emit_passthrough_sources
 from .regeneration import (
     GenerationContext,
@@ -64,6 +70,7 @@ class GenerationReport:
     warnings: list[str] = field(default_factory=list)
     harness_report: HarnessReport | None = None
     generation_mode: GenerationMode = "greenfield"
+    managed_file_record: Path | None = None
 
 
 def generate_application(
@@ -80,7 +87,8 @@ def generate_application(
     validate_write_contracts(metadata)
     require_supported_preview_input(metadata)
     profile_name = metadata.target_profile_name if isinstance(metadata, KafkaMetadata) else metadata.target_profile
-    require_compatible_package(Path(output_dir), TARGET_PROFILES[profile_name])
+    if archetype != AppArchetype.CRUD:
+        require_compatible_package(Path(output_dir), TARGET_PROFILES[profile_name])
     if archetype == AppArchetype.KAFKA_INTEGRATION:
         return _generate_kafka_application(
             metadata,
@@ -89,11 +97,13 @@ def generate_application(
             generation_run_id=generation_run_id,
         )
     if archetype == AppArchetype.CRUD:
+        managed_files = _apply_managed_files.get()
         return _generate_crud_application(
             metadata,
             output_dir,
             source_manifest=source_manifest,
             generation_run_id=generation_run_id,
+            managed_files=managed_files if managed_files and managed_files.package == Path(output_dir) else None,
         )
     if archetype == AppArchetype.PASSTHROUGH_ROUTER:
         return _generate_passthrough_application(
@@ -212,6 +222,7 @@ def _generate_crud_application(
     *,
     source_manifest: str = "metadata-project",
     generation_run_id: str | None = None,
+    managed_files: ManagedFiles | None = None,
 ) -> GenerationReport:
     """Generate the existing entity-centric CRUD application lane."""
 
@@ -236,6 +247,9 @@ def _generate_crud_application(
         )
     target_profile = TARGET_PROFILES[metadata.target_profile]
     output_path = Path(output_dir)
+    direct = managed_files is None
+    if managed_files is None:
+        managed_files = inspect_managed_files(metadata, target_profile, output_path)
     generation_context = detect_generation_context(output_path)
     _require_committed_run_semantics_schema(
         metadata=metadata,
@@ -243,6 +257,9 @@ def _generate_crud_application(
         generation_context=generation_context,
         package_path=output_path,
     )
+    if direct:
+        classify_managed_files(managed_files, metadata, target_profile, generation_context.baseline)
+        managed_files.refuse_direct_replacement()
     output_path.mkdir(parents=True, exist_ok=True)
     legacy_warnings = (
         protect_legacy_generated_files(output_path)
@@ -265,6 +282,7 @@ def _generate_crud_application(
             source_manifest=source_manifest,
             generation_run_id=generation_run_id,
             emit_test_console=emit_test_console,
+            write_covered=managed_files.write,
         )
     )
     files_created.extend(
@@ -301,6 +319,7 @@ def _generate_crud_application(
             output_dir=output_path,
             source_manifest=source_manifest,
             generation_run_id=generation_run_id,
+            write_covered=managed_files.write,
         )
     )
     migration_files = emit_sql_files(
@@ -403,12 +422,14 @@ def _generate_crud_application(
     )
 
     files_created.append(emit_framework_provenance(output_path, target_profile))
+    record = managed_files.commit() if direct and harness_report.passed else None
     return GenerationReport(
         output_dir=output_path,
         files_created=files_created,
         warnings=warnings,
         harness_report=harness_report,
         generation_mode=generation_context.mode,
+        managed_file_record=record,
     )
 
 

@@ -235,7 +235,8 @@ def read_edgeforge_ownership(path: Path) -> str | None:
     for line in lines:
         if "EdgeForge-ownership:" not in line:
             continue
-        return line.split("EdgeForge-ownership:", 1)[1].strip().split()[0]
+        marker = line.split("EdgeForge-ownership:", 1)[1].split()
+        return marker[0] if marker else None
     return None
 
 

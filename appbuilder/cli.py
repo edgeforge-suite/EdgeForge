@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     generate_parser = subparsers.add_parser(
         "generate",
         help="Generate a standalone application from an EdgeForge manifest.",
+        description="Generate an application. Concurrent writers to the output are unsupported.",
     )
     generate_parser.add_argument(
         "--manifest",
@@ -94,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply_parser = subparsers.add_parser(
         "apply",
         help="Apply an approved additive regenerate/maintain Change Plan.",
+        description="Apply an approved plan. Concurrent writers to the package are unsupported.",
     )
     apply_parser.add_argument(
         "--manifest",
@@ -109,6 +111,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--approved-plan-hash",
         required=True,
         help="Plan hash from a previously reviewed appbuilder plan run.",
+    )
+    apply_parser.add_argument(
+        "--acknowledge-file",
+        metavar=("ACTION", "PATH"),
+        nargs=2,
+        action="append",
+        default=[],
+        help="Acknowledge the exact flagged action and package-relative path in the approved plan. Repeat for each flagged file.",
     )
     apply_parser.add_argument(
         "--generation-run-id",
@@ -205,6 +215,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 metadata=metadata,
                 package_dir=package_path,
                 approved_plan_hash=args.approved_plan_hash,
+                file_acknowledgements=[
+                    (path, action) for action, path in args.acknowledge_file
+                ],
                 source_manifest=str(manifest_path),
                 generation_run_id=args.generation_run_id,
             )

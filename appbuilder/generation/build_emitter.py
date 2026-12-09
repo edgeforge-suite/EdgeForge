@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from appbuilder.core import AppArchetype
@@ -146,6 +147,19 @@ def _render_dockerignore(
     )
 
 
+CRUD_POM = "pom.xml"
+CRUD_DOCKERFILE = "Dockerfile"
+CRUD_APPLICATION_YAML = "src/main/resources/application.yaml"
+
+
+def crud_build_renderers() -> dict[str, Callable[..., str]]:
+    return {
+        CRUD_POM: _render_pom_xml,
+        CRUD_DOCKERFILE: _render_dockerfile,
+        CRUD_APPLICATION_YAML: _render_application_yaml,
+    }
+
+
 def emit_build_files(
     *,
     metadata: MetadataProject,
@@ -155,32 +169,23 @@ def emit_build_files(
     generation_run_id: str,
     emit_test_console: bool,
     emit_tool_stubs: bool = False,
+    write_covered: Callable[[Path, str], None] | None = None,
 ) -> list[Path]:
     files: list[Path] = []
-
-    pom_path = output_dir / "pom.xml"
-    pom_path.write_text(
-        _render_pom_xml(
+    renderers = crud_build_renderers()
+    for relative in (CRUD_POM, CRUD_DOCKERFILE):
+        path = output_dir / relative
+        content = renderers[relative](
             metadata=metadata,
             target_profile=target_profile,
             source_manifest=source_manifest,
             generation_run_id=generation_run_id,
-        ),
-        encoding="utf-8",
-    )
-    files.append(pom_path)
-
-    dockerfile_path = output_dir / "Dockerfile"
-    dockerfile_path.write_text(
-        _render_dockerfile(
-            metadata=metadata,
-            target_profile=target_profile,
-            source_manifest=source_manifest,
-            generation_run_id=generation_run_id,
-        ),
-        encoding="utf-8",
-    )
-    files.append(dockerfile_path)
+        )
+        if write_covered is None:
+            path.write_text(content, encoding="utf-8")
+        else:
+            write_covered(path, content)
+        files.append(path)
 
     readme_path = output_dir / "README.md"
     readme_path.write_text(
@@ -216,18 +221,18 @@ def emit_build_files(
         )
     )
 
-    resources_dir = output_dir / "src" / "main" / "resources"
-    resources_dir.mkdir(parents=True, exist_ok=True)
-    application_path = resources_dir / "application.yaml"
-    application_path.write_text(
-        _render_application_yaml(
-            metadata=metadata,
-            target_profile=target_profile,
-            source_manifest=source_manifest,
-            generation_run_id=generation_run_id,
-        ),
-        encoding="utf-8",
+    application_path = output_dir / CRUD_APPLICATION_YAML
+    application_path.parent.mkdir(parents=True, exist_ok=True)
+    content = renderers[CRUD_APPLICATION_YAML](
+        metadata=metadata,
+        target_profile=target_profile,
+        source_manifest=source_manifest,
+        generation_run_id=generation_run_id,
     )
+    if write_covered is None:
+        application_path.write_text(content, encoding="utf-8")
+    else:
+        write_covered(application_path, content)
     files.append(application_path)
 
     return files

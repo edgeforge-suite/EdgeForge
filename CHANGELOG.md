@@ -19,6 +19,13 @@ their own.
 
 ## [Unreleased]
 
+- Guard four CRUD regeneration destinations with versioned
+  `.edgeforge/managed-files-v1.json`. Keep this record in the generated package's
+  version control. Change Plan 1.1 reports file impacts and binds exact
+  path/action acknowledgements to the approved hash. Re-plan saved 1.0
+  approvals. Direct Generate refuses unverified replacement, and Engine
+  requires restoration of a missing POM in an existing package.
+
 ## [5.0.0] — source preparation
 
 The [Engine v5.0.0 Release](https://github.com/edgeforge-suite/EdgeForge/releases/tag/v5.0.0) was published on
