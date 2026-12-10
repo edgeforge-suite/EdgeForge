@@ -15,7 +15,8 @@ gateway, and owns migration, cutover and production acceptance.
 - **Try the supplied example** with the [Engine quickstart](docs/quickstart.md).
   The Workspace/Item walkthrough uses only the Engine `v5.0.0` checkout.
 - **Inspect and run the Account sample** with the [illustrated Studio Guide](https://edgeforgesuite.com/guide/).
-  Use adjacent Studio and Engine `v5.0.0` checkouts. The [Markdown walkthrough](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/docs/newcomer-journey.md)
+  Check out [Studio `v5.0.1`](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.1) alongside Engine `v5.0.0`.
+  The [Markdown walkthrough](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/docs/newcomer-journey.md)
   also shows how a developer-owned change survives regeneration.
 - **Propose a contribution** in the repository that owns the change. Use the
   [Suite architecture and repository map](docs/suite-architecture.md) to choose,

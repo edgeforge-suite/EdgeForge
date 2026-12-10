@@ -6,7 +6,7 @@ You are in the **Engine** repository (product **EdgeForge**, Python module and C
 - **Try the supplied Engine example.** The [Workspace/Item quickstart](quickstart.md)
   uses only the Engine `v5.0.0` checkout.
 - **Author in Studio.** The [Account walkthrough](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/docs/newcomer-journey.md)
-  uses Studio and Engine at `v5.0.0` with Knowledge Assist off.
+  uses Studio `v5.0.1` and Engine `v5.0.0` with Knowledge Assist off.
 - **Propose a contribution.** Follow the owning repository's rules for
   [Engine](../CONTRIBUTING.md),
   [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/CONTRIBUTING.md), or

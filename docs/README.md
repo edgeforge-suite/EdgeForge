@@ -6,6 +6,8 @@
 > [Engine](https://github.com/edgeforge-suite/EdgeForge/releases/tag/v5.0.0),
 > [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.0), and
 > [Knowledge Server](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer/releases/tag/v5.0.0).
+>
+> For the Account sample, use [Studio `v5.0.1`](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.1) with Engine `v5.0.0`.
 
 This is the navigation index for the Engine repo docs. Prefer the links below
 over older planning notes; archived documents are preserved under
