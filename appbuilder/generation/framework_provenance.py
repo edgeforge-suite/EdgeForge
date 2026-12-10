@@ -8,8 +8,8 @@ from pathlib import Path
 
 from appbuilder.target_profiles.catalog import TargetProfile
 
-from .durable_json import load_durable_json
 from .dependency_policy import DEPENDENCY_POLICY_ID
+from .durable_json import load_durable_json
 from .file_writer import write_generated_file
 
 PROVENANCE_PATH = Path("db/generation-provenance.json")
@@ -35,13 +35,21 @@ def _identity_text(children: dict[str, ET.Element], name: str) -> str:
     return element.text.strip()
 
 
+def has_framework_markers(package: Path) -> bool:
+    """Identify a retained package using the framework gate's original markers."""
+
+    return any(
+        (package / marker).exists()
+        for marker in ("pom.xml", "src", "db", "build.gradle", "build.gradle.kts")
+    )
+
+
 def require_compatible_package(package: Path, profile: TargetProfile) -> None:
     """Reconcile actual POM, internal schemas and persisted framework, never old IDs."""
 
     if not profile.experimental_boot41:
         return
-    markers = ("pom.xml", "src", "db", "build.gradle", "build.gradle.kts")
-    if not any((package / marker).exists() for marker in markers):
+    if not has_framework_markers(package):
         return
     diagnostic = (
         "Unsupported existing package transition: Boot 3/Batch 5, an unvalidated patch "

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from appbuilder.metadata.models import MetadataProject
 from appbuilder.target_profiles.catalog import TargetProfile
 
 from .utils import _java_file, base_package, package_path
+
+
+def audit_config_path(root_package: str) -> Path:
+    return Path("src/main/java") / package_path(root_package) / "config/AuditConfig.java"
 
 
 def emit_audit_sources(
@@ -17,24 +22,25 @@ def emit_audit_sources(
     output_dir: Path,
     source_manifest: str,
     generation_run_id: str,
+    write_covered: Callable[[Path, str], None] | None = None,
 ) -> list[Path]:
     if not target_profile.emit_audit:
         return []
 
     root_package = base_package(metadata)
-    config_dir = output_dir / "src" / "main" / "java" / package_path(root_package) / "config"
-    audit_config_path = config_dir / "AuditConfig.java"
-    audit_config_path.parent.mkdir(parents=True, exist_ok=True)
-    audit_config_path.write_text(
-        _render_audit_config(
-            root_package=root_package,
-            target_profile=target_profile,
-            source_manifest=source_manifest,
-            generation_run_id=generation_run_id,
-        ),
-        encoding="utf-8",
+    path = output_dir / audit_config_path(root_package)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    content = _render_audit_config(
+        root_package=root_package,
+        target_profile=target_profile,
+        source_manifest=source_manifest,
+        generation_run_id=generation_run_id,
     )
-    return [audit_config_path]
+    if write_covered is None:
+        path.write_text(content, encoding="utf-8")
+    else:
+        write_covered(path, content)
+    return [path]
 
 
 def _render_audit_config(

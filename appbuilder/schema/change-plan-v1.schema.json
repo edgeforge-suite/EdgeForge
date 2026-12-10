@@ -23,6 +23,12 @@
     "plan_id",
     "plan_hash"
   ],
+  "allOf": [
+    {
+      "if": {"properties": {"change_plan_schema_version": {"const": "1.1"}}},
+      "then": {"required": ["file_impacts"]}
+    }
+  ],
   "properties": {
     "change_plan_schema_version": {
       "type": "string",
@@ -111,6 +117,10 @@
         "type": "string"
       }
     },
+    "file_impacts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/fileImpact"}
+    },
     "plan_id": {
       "type": "string",
       "pattern": "^change-plan-[0-9a-f]{16}$"
@@ -121,6 +131,31 @@
     }
   },
   "$defs": {
+    "fileImpact": {
+      "type": "object",
+      "required": [
+        "path", "action", "state", "requires_acknowledgement",
+        "recorded_sha256", "current_sha256", "proposed_sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(pom\\.xml|Dockerfile|src/main/resources/application\\.yaml|src/main/java/([a-zA-Z_$][a-zA-Z0-9_$]*/)+config/AuditConfig\\.java)$"
+        },
+        "action": {"enum": ["create", "replace", "recreate"]},
+        "state": {
+          "enum": ["new", "recorded_match", "matches_proposed_output", "differs", "unverified", "collision", "missing"]
+        },
+        "requires_acknowledgement": {"type": "boolean"},
+        "recorded_sha256": {"$ref": "#/$defs/optionalSha256"},
+        "current_sha256": {"$ref": "#/$defs/optionalSha256"},
+        "proposed_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "optionalSha256": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "delta": {
       "type": "object",
       "additionalProperties": true,

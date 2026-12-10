@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -16,10 +17,11 @@ from .batch_metadata import (
     batch_metadata_internal_schema,
     batch_metadata_schema_sql,
 )
-from .change_plan import build_change_plan
+from .change_plan import _build_change_plan
 from .engine import GenerationReport, generate_application, require_supported_preview_input
 from .file_writer import write_generated_file
 from .java_emitter import _validate_computed_read_runtime_support
+from .managed_files import _approved_apply_context
 from .schema_baseline import (
     build_schema_baseline,
     emit_schema_baseline,
@@ -54,6 +56,7 @@ def apply_change_plan(
     approved_plan_hash: str,
     source_manifest: str = "metadata-project",
     generation_run_id: str = "apply",
+    file_acknowledgements: Sequence[tuple[str, str]] = (),
 ) -> ApplyReport:
     """Apply an approved additive Change Plan to an existing generated package.
 
@@ -66,7 +69,7 @@ def apply_change_plan(
     if metadata.app_archetype == AppArchetype.CRUD:
         _validate_computed_read_runtime_support(metadata)
     package_path = Path(package_dir)
-    plan = build_change_plan(metadata=metadata, package_dir=package_path)
+    plan, managed_files = _build_change_plan(metadata=metadata, package_dir=package_path)
     if plan["plan_hash"] != approved_plan_hash:
         raise ValueError(
             "Approved Change Plan hash does not match the current package state. "
@@ -100,12 +103,18 @@ def apply_change_plan(
         raise ValueError(
             "appbuilder apply requires Flyway-enabled target profiles for DB migration deltas."
         )
+    if managed_files is not None:
+        managed_files.check_acknowledgements(file_acknowledgements)
+    elif file_acknowledgements:
+        raise ValueError("File acknowledgements must match the approved plan exactly.")
+
+    covered = managed_files.observed.keys() if managed_files is not None else ()
     new_baseline = build_schema_baseline(
         metadata=metadata,
         target_profile=target_profile,
         previous_baseline=load_schema_baseline(package_path),
     )
-    rollback_snapshot = _capture_package_snapshot(package_path)
+    rollback_snapshot = _capture_package_snapshot(package_path, excluded=covered)
     try:
         migrations_created = _emit_additive_migrations(
             metadata=metadata,
@@ -129,12 +138,13 @@ def apply_change_plan(
             previous_baseline=load_schema_baseline(package_path),
         )
 
-        generation_report = generate_application(
-            metadata,
-            package_path,
-            source_manifest=source_manifest,
-            generation_run_id=generation_run_id,
-        )
+        with _approved_apply_context(managed_files):
+            generation_report = generate_application(
+                metadata,
+                managed_files.package if managed_files is not None else package_path,
+                source_manifest=source_manifest,
+                generation_run_id=generation_run_id,
+            )
         if (
             generation_report.harness_report is not None
             and not generation_report.harness_report.passed
@@ -157,8 +167,16 @@ def apply_change_plan(
             flyway_high_water_mark=high_water_mark,
             previous_baseline=load_schema_baseline(package_path),
         )
-    except Exception:
-        _restore_package_snapshot(package_path, rollback_snapshot)
+        if managed_files is not None:
+            generation_report.managed_file_record = managed_files.commit()
+    except Exception as exc:
+        unresolved = managed_files.rollback() if managed_files is not None else []
+        _restore_package_snapshot(package_path, rollback_snapshot, excluded=covered)
+        if unresolved:
+            raise ValueError(
+                f"{exc} Covered paths preserved for manual reconciliation: "
+                + ", ".join(unresolved)
+            ) from exc
         raise
 
     return ApplyReport(
@@ -463,26 +481,33 @@ def _delta_sort_key(delta: dict[str, Any]) -> tuple[str, str, str, str]:
     )
 
 
-def _capture_package_snapshot(package_dir: Path) -> dict[str, bytes]:
+def _capture_package_snapshot(
+    package_dir: Path, *, excluded: Collection[str] = ()
+) -> dict[str, bytes]:
     if not package_dir.exists():
         return {}
     snapshot: dict[str, bytes] = {}
     for path in sorted(package_dir.rglob("*")):
-        if path.is_file() and not _skip_apply_rollback_path(path):
-            snapshot[path.relative_to(package_dir).as_posix()] = path.read_bytes()
+        relative = path.relative_to(package_dir).as_posix()
+        if relative not in excluded and path.is_file() and not _skip_apply_rollback_path(path):
+            snapshot[relative] = path.read_bytes()
     return snapshot
 
 
-def _restore_package_snapshot(package_dir: Path, snapshot: dict[str, bytes]) -> None:
+def _restore_package_snapshot(
+    package_dir: Path, snapshot: dict[str, bytes], *, excluded: Collection[str] = ()
+) -> None:
     expected = set(snapshot)
     if package_dir.exists():
         for path in sorted(package_dir.rglob("*"), reverse=True):
-            if not path.is_file() or _skip_apply_rollback_path(path):
-                continue
             relative = path.relative_to(package_dir).as_posix()
+            if relative in excluded or not path.is_file() or _skip_apply_rollback_path(path):
+                continue
             if relative not in expected:
                 path.unlink()
     for relative, content in snapshot.items():
+        if relative in excluded:
+            continue
         path = package_dir / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)

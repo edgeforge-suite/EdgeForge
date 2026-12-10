@@ -46,7 +46,11 @@ def test_old_packages_refuse_before_writes(tmp_path, case, entrypoint, state):
         (app / "pom.xml").unlink()
     before = source_inventory(app)
     metadata = metadata_for(case["shape"], case["profile"])
-    with pytest.raises(ValueError, match="Unsupported existing package transition"):
+    message = (
+        r"pom\.xml is missing from this managed package"
+        if state == "ambiguous" else "Unsupported existing package transition"
+    )
+    with pytest.raises(ValueError, match=message):
         if entrypoint == "generate":
             generate_application(metadata, app)
         elif entrypoint == "plan":

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Literal
 
@@ -21,6 +22,7 @@ from .batch_metadata import (
 )
 from .framework_provenance import require_compatible_package
 from .java_emitter import _validate_computed_read_runtime_support
+from .managed_files import ManagedFiles, classify_managed_files, inspect_managed_files
 from .regeneration import detect_generation_context, read_edgeforge_ownership
 from .schema_baseline import (
     SCHEMA_BASELINE_RELATIVE_PATH,
@@ -36,7 +38,7 @@ from .staging_idempotency import (
     unclassifiable_staging_unique_statements,
 )
 
-CHANGE_PLAN_SCHEMA_VERSION = "1.0"
+CHANGE_PLAN_SCHEMA_VERSION = "1.1"
 CHANGE_PLAN_SCHEMA_PATH = (
     Path(__file__).resolve().parents[1] / "schema" / "change-plan-v1.schema.json"
 )
@@ -51,13 +53,26 @@ def build_change_plan(
 ) -> dict[str, Any]:
     """Build a deterministic read-only Change Plan for an existing package."""
 
+    plan, _ = _build_change_plan(metadata=metadata, package_dir=package_dir)
+    return plan
+
+
+def _build_change_plan(
+    *,
+    metadata: MetadataProject,
+    package_dir: str | Path,
+) -> tuple[dict[str, Any], ManagedFiles | None]:
     from .write_contract import validate_write_contracts
     validate_write_contracts(metadata)
     if metadata.app_archetype == AppArchetype.CRUD:
         _validate_computed_read_runtime_support(metadata)
     package_path = Path(package_dir)
     target_profile = TARGET_PROFILES[metadata.target_profile]
-    require_compatible_package(package_path, target_profile)
+    managed_files = None
+    if metadata.app_archetype == AppArchetype.CRUD:
+        managed_files = inspect_managed_files(metadata, target_profile, package_path)
+    else:
+        require_compatible_package(package_path, target_profile)
     generation_context = detect_generation_context(package_path)
     previous_baseline = generation_context.baseline
     new_baseline = build_schema_baseline(
@@ -110,6 +125,12 @@ def build_change_plan(
         delta for delta in deltas if delta.get("db_migration_delta") is True
     ]
 
+    file_impacts = []
+    if managed_files is not None:
+        classify_managed_files(managed_files, metadata, target_profile, previous_baseline)
+        file_impacts = [asdict(impact) for impact in managed_files.impacts]
+        warnings.extend(managed_files.warnings)
+
     plan_without_hash = {
         "change_plan_schema_version": CHANGE_PLAN_SCHEMA_VERSION,
         "engine_version": _engine_version(),
@@ -129,6 +150,7 @@ def build_change_plan(
         "edge_contract_impact": edge_contract_impact,
         "required_manual_actions": required_manual_actions,
         "warnings": warnings,
+        "file_impacts": file_impacts,
     }
     plan_hash = _stable_hash(
         {
@@ -139,6 +161,10 @@ def build_change_plan(
             "classification": classification,
             "edge_contract_impact": edge_contract_impact,
             "required_manual_actions": required_manual_actions,
+            "change_plan_schema_version": CHANGE_PLAN_SCHEMA_VERSION,
+            "file_impacts": file_impacts,
+            "managed_file_record": managed_files.record_identity() if managed_files else None,
+            "covered_raw_digests": managed_files.raw_file_digests() if managed_files else {},
             "warnings": warnings,
         }
     )
@@ -148,7 +174,7 @@ def build_change_plan(
         "plan_hash": plan_hash,
     }
     validate_change_plan(plan)
-    return plan
+    return plan, managed_files
 
 
 def render_change_plan_json(plan: dict[str, Any]) -> str:
