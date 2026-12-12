@@ -8,6 +8,7 @@ from pathlib import Path
 from appbuilder.metadata.models import MetadataProject
 from appbuilder.target_profiles.catalog import TargetProfile
 
+from .package_fs import package_fs
 from .utils import _java_file, base_package, package_path
 
 
@@ -29,7 +30,7 @@ def emit_audit_sources(
 
     root_package = base_package(metadata)
     path = output_dir / audit_config_path(root_package)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    package_fs(path, root=output_dir).mkdir(path.parent)
     content = _render_audit_config(
         root_package=root_package,
         target_profile=target_profile,
@@ -37,7 +38,7 @@ def emit_audit_sources(
         generation_run_id=generation_run_id,
     )
     if write_covered is None:
-        path.write_text(content, encoding="utf-8")
+        package_fs(path, root=output_dir).write_text(path, content, encoding="utf-8")
     else:
         write_covered(path, content)
     return [path]

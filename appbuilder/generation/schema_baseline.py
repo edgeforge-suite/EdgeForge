@@ -28,6 +28,7 @@ from .java_emitter import (
     _fallback_update_request_class,
     _field_requires_persistence_constraint,
 )
+from .package_fs import package_fs
 from .sql_emitter import (
     _AUDIT_SQL_COLUMNS,
     _column_check_constraints,
@@ -74,9 +75,9 @@ def load_schema_baseline(output_dir: Path) -> dict[str, Any] | None:
     """Return the committed schema baseline if one exists and parses."""
 
     baseline_path = output_dir / SCHEMA_BASELINE_RELATIVE_PATH
-    if not baseline_path.exists():
+    if package_fs(baseline_path, root=output_dir).file_mode(baseline_path) is None:
         return None
-    return load_durable_json(baseline_path)
+    return load_durable_json(baseline_path, package=output_dir)
 
 
 def render_schema_baseline(

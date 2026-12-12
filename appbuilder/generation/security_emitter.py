@@ -7,6 +7,7 @@ from pathlib import Path
 from appbuilder.metadata.models import MetadataProject
 from appbuilder.target_profiles.catalog import TargetProfile
 
+from .package_fs import package_fs
 from .utils import _java_file, base_package, package_path
 
 
@@ -24,8 +25,7 @@ def emit_security_sources(
     root_package = base_package(metadata)
     config_dir = output_dir / "src" / "main" / "java" / package_path(root_package) / "config"
     security_config_path = config_dir / "SecurityConfig.java"
-    security_config_path.parent.mkdir(parents=True, exist_ok=True)
-    security_config_path.write_text(
+    package_fs(security_config_path, root=output_dir).write_text(security_config_path,
         _render_security_config(
             root_package=root_package,
             target_profile=target_profile,

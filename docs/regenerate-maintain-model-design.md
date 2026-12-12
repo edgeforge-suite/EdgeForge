@@ -480,6 +480,21 @@ those paths and identifies files that need manual reconciliation. Other paths,
 including generated Java outside this set, follow the existing regeneration
 and rollback rules.
 
+### Package filesystem rules
+
+Generate and CRUD Apply confine output changes to the selected package. The
+package root itself may be a symlink. Engine refuses symbolic links, including
+dangling links and linked parent directories, on destinations it changes.
+It installs replacement files as new directory entries and preserves their
+file modes. This keeps other hard links to the previous file intact.
+
+Links at untouched paths, including links in skipped folders, stay as they
+are. Apply checks the planned output paths before writing and records
+untouched links in its rollback snapshot without reading their targets.
+Direct Generate can leave partial output inside the package if it refuses a
+destination later in the run. Restore a trusted copy or generate into a
+separate empty folder. Concurrent writers are unsupported.
+
 ## 11. Verification
 
 - **First-gen determinism:** goldens are refreshed **once** when headers/baseline land (§3);

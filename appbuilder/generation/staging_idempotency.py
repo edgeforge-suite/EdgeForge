@@ -17,6 +17,7 @@ from .batch_metadata import (
     normalized_batch_metadata_sql_statements,
     reserved_batch_metadata_objects_in_sql,
 )
+from .package_fs import package_fs
 
 STAGING_SCHEMA_CONTRACT_VERSION = 1
 STAGING_SCHEMA_ID_PATTERN = re.compile(r"^m5a-staging-([0-9]{3,})$")
@@ -295,9 +296,13 @@ def internal_schema_migration_inventory_issues(
     closed before generation or apply can mutate the package.
     """
 
+    if not entries:
+        return []
+
     migration_dir = package_path / "src/main/resources/db/migration"
-    migration_paths = sorted(path for path in migration_dir.rglob("*.sql") if path.is_file())
-    sql_by_path = {path: path.read_text(encoding="utf-8") for path in migration_paths}
+    filesystem = package_fs(migration_dir, root=package_path)
+    migration_paths = [path for path in filesystem.glob_sql(migration_dir) if not path.is_dir()]
+    sql_by_path = {path: filesystem.read_text(path) for path in migration_paths}
     issues: list[dict[str, Any]] = []
     for entry in entries:
         schema_id = entry.get("id")
