@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import stat
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Literal
@@ -24,7 +23,6 @@ from .batch_metadata import (
 from .framework_provenance import require_compatible_package
 from .java_emitter import _validate_computed_read_runtime_support
 from .managed_files import ManagedFiles, classify_managed_files, inspect_managed_files
-from .package_fs import package_fs
 from .regeneration import detect_generation_context, read_edgeforge_ownership
 from .schema_baseline import (
     SCHEMA_BASELINE_RELATIVE_PATH,
@@ -1008,22 +1006,22 @@ def _varchar_length(value: Any) -> int | None:
 
 def _package_state_snapshot(package_dir: Path) -> dict[str, Any]:
     entries: list[dict[str, Any]] = []
-    filesystem = package_fs(package_dir, root=package_dir)
     package_files = sorted(package_dir.rglob("*")) if package_dir.exists() else []
     for path in package_files:
-        if _should_skip_package_state_path(path) or not stat.S_ISREG(path.lstat().st_mode):
+        # Bind the contents Flyway will read, including regular-file link targets.
+        if _should_skip_package_state_path(path) or not path.is_file():
             continue
         relative_path = path.relative_to(package_dir).as_posix()
         if relative_path == SCHEMA_BASELINE_RELATIVE_PATH.as_posix():
             continue
-        ownership = read_edgeforge_ownership(path, filesystem=filesystem)
+        ownership = read_edgeforge_ownership(path)
         is_migration = _is_flyway_migration(relative_path)
         if ownership not in {"generated", "developer"} and not is_migration:
             continue
         entries.append(
             {
                 "path": relative_path,
-                "sha256": _sha256_bytes(filesystem.read_bytes(path)),
+                "sha256": _sha256_bytes(path.read_bytes()),
                 "ownership": ownership,
                 "kind": "flyway_migration" if is_migration else "owned_file",
             }

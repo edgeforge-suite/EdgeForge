@@ -301,8 +301,8 @@ def internal_schema_migration_inventory_issues(
 
     migration_dir = package_path / "src/main/resources/db/migration"
     filesystem = package_fs(migration_dir, root=package_path)
-    migration_paths = [path for path in filesystem.glob_sql(migration_dir) if not path.is_dir()]
-    sql_by_path = {path: filesystem.read_text(path) for path in migration_paths}
+    sql_by_path = filesystem.sql_inventory(migration_dir)
+    migration_paths = list(sql_by_path)
     issues: list[dict[str, Any]] = []
     for entry in entries:
         schema_id = entry.get("id")

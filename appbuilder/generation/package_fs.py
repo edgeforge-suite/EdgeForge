@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import fnmatch
 import os
 import shutil
@@ -53,17 +54,21 @@ class PackageFS:
         except FileNotFoundError:
             return None
 
+    def _relative_path(self, path: Path) -> Path:
+        if path.is_relative_to(self.root):
+            return path.relative_to(self.root)
+        try:
+            return path.relative_to(self.anchor)
+        except ValueError as exc:
+            raise UnsafePackagePath(
+                "Unsafe package path: path leaves the package. "
+                "Restore a trusted copy or generate into a separate empty folder."
+            ) from exc
+
     def _checked(
         self, path: Path, *, directory: bool, create: bool = False
     ) -> tuple[Path, int | None]:
-        if path.is_relative_to(self.root):
-            relative = path.relative_to(self.root)
-        else:
-            try:
-                relative = path.relative_to(self.anchor)
-            except ValueError as exc:
-                raise UnsafePackagePath("Unsafe package path: path leaves the package. "
-                                        "Restore a trusted copy or generate into a separate empty folder.") from exc
+        relative = self._relative_path(path)
         current = self.anchor
         mode = self._mode(current)
         if mode is not None and not stat.S_ISDIR(mode):
@@ -131,6 +136,12 @@ class PackageFS:
 
     def write_bytes(self, path: Path, content: bytes, *, mode: int | None = None) -> Path:
         target, previous = self._checked(path, directory=False)
+        if (
+            previous is not None
+            and target not in self._files
+            and not os.access(target, os.W_OK)
+        ):
+            raise PermissionError(errno.EACCES, "Cannot overwrite a read-only generated file", path)
         self.mkdir(path.parent)
         if self.preflight:
             self._files[target] = content
@@ -179,18 +190,23 @@ class PackageFS:
                     found.add(candidate)
         return sorted(found)
 
-    def glob_sql(self, path: Path) -> list[Path]:
-        """List retained SQL for schema inventory, including projected migrations."""
-        target, mode = self._checked(path, directory=True)
-        entries = set(path.rglob("*.sql")) if mode is not None else set()
-        for entry, content in self._files.items():
-            if entry.is_relative_to(target) and entry.suffix == ".sql":
-                visible = path / entry.relative_to(target)
-                if content is None:
-                    entries.discard(visible)
-                else:
-                    entries.add(visible)
-        return sorted(entries)
+    def sql_inventory(self, directory: Path) -> dict[Path, str]:
+        """Read retained and projected migrations as Flyway sees them."""
+        target = self.anchor / self._relative_path(directory)
+        projected = {
+            directory / entry.relative_to(target): content
+            for entry, content in self._files.items()
+            if entry.is_relative_to(target) and entry.suffix == ".sql"
+        }
+        inventory: dict[Path, str] = {}
+        for path in sorted(set(directory.rglob("*.sql")) | projected.keys()):
+            if path in projected:
+                content = projected[path]
+                if content is not None:
+                    inventory[path] = content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+            elif path.is_file():
+                inventory[path] = path.read_text(encoding="utf-8")
+        return inventory
 
     def remove_tree(self, path: Path) -> None:
         target, mode = self._checked(path, directory=True)
@@ -207,7 +223,11 @@ _active_fs: ContextVar[PackageFS | None] = ContextVar("_active_fs", default=None
 
 
 def package_fs(path: Path, *, root: Path | None = None) -> PackageFS:
-    """Use the active package, or the boundary supplied by a standalone emitter."""
+    """Use the active scope or a standalone emitter's explicit root.
+
+    Single-file callers without either use the file's parent as their boundary.
+    Package-wide generation and Apply always bind a scope.
+    """
     active = _active_fs.get()
     if active is not None:
         return active

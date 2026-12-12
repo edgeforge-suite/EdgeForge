@@ -75,9 +75,8 @@ def apply_change_plan(
     """
 
     require_supported_preview_input(metadata)
-    if metadata.app_archetype != AppArchetype.CRUD:
-        raise ValueError("appbuilder apply supports only CRUD packages.")
-    _validate_computed_read_runtime_support(metadata)
+    if metadata.app_archetype == AppArchetype.CRUD:
+        _validate_computed_read_runtime_support(metadata)
     package_path = Path(package_dir)
     plan, managed_files = _build_change_plan(metadata=metadata, package_dir=package_path)
     if plan["plan_hash"] != approved_plan_hash:
@@ -139,6 +138,8 @@ def apply_change_plan(
             generation_run_id=generation_run_id,
         )
 
+        # The projection runs the emitters directly. The real pass still calls
+        # the entry points where runtime failures exercise rollback.
         emit_baseline = schema_baseline.emit_schema_baseline if filesystem.preflight else emit_schema_baseline
         generate = _generate_application if filesystem.preflight else generate_application
         # Commit the approved schema projection inside the rollback boundary so

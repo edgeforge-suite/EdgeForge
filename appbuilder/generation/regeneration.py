@@ -235,10 +235,14 @@ def protect_legacy_generated_files(output_dir: Path) -> list[str]:
 
 def read_edgeforge_ownership(path: Path, *, filesystem: PackageFS | None = None) -> str | None:
     try:
-        lines = (filesystem or package_fs(path)).read_text(path, errors="ignore").splitlines()[:8]
+        # Plan inspects regular-file targets. Mutation callers supply their checked filesystem.
+        content = (
+            path.read_text(encoding="utf-8", errors="ignore")
+            if filesystem is None else filesystem.read_text(path, errors="ignore")
+        )
     except OSError:
         return None
-    for line in lines:
+    for line in content.splitlines()[:8]:
         if "EdgeForge-ownership:" not in line:
             continue
         marker = line.split("EdgeForge-ownership:", 1)[1].split()

@@ -485,15 +485,21 @@ and rollback rules.
 Generate and CRUD Apply confine output changes to the selected package. The
 package root itself may be a symlink. Engine refuses symbolic links, including
 dangling links and linked parent directories, on destinations it changes.
-It installs replacement files as new directory entries and preserves their
-file modes. This keeps other hard links to the previous file intact.
+The package writer installs replacements as new directory entries and
+preserves their file modes. This keeps other hard links to the previous file
+intact. Replacement requires write access to the existing file and its
+parent directory.
 
 Links at untouched paths, including links in skipped folders, stay as they
-are. Apply checks the planned output paths before writing and records
-untouched links in its rollback snapshot without reading their targets.
+are. Read-only migration checks and plan hashing inspect regular-file link
+targets. When Engine selects `target/` for cleanup, it refuses if that tree
+contains a symbolic link. Apply checks the planned output paths before
+writing and records untouched links in its rollback snapshot without reading
+their targets.
 Direct Generate can leave partial output inside the package if it refuses a
 destination later in the run. Restore a trusted copy or generate into a
-separate empty folder. Concurrent writers are unsupported.
+separate empty folder. Abrupt process termination can leave a staging file
+inside the package. Concurrent writers are unsupported.
 
 ## 11. Verification
 
