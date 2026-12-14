@@ -2,12 +2,14 @@
 
 > **Product:** EdgeForge. **Python module/CLI:** `appbuilder`.
 >
-> **Released Suite baseline:** `v5.0.0` for
+> **Original Suite baseline:** `v5.0.0` for
 > [Engine](https://github.com/edgeforge-suite/EdgeForge/releases/tag/v5.0.0),
 > [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.0), and
 > [Knowledge Server](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer/releases/tag/v5.0.0).
 >
-> For the Account sample, use [Studio `v5.0.1`](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.1) with Engine `v5.0.0`.
+> Use Engine `v5.1.0` for the [quickstart](quickstart.md) and for new runs of the
+> Account sample with [Studio `v5.0.1`](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.1).
+> See [Studio setup](../README.md#using-engine-with-studio) and [regeneration guidance](regenerate-maintain-model-design.md#crud-platform-file-protection-engine-v510).
 
 This is the navigation index for the Engine repo docs. Prefer the links below
 over older planning notes; archived documents are preserved under
