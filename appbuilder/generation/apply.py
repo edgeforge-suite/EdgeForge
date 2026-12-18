@@ -17,7 +17,7 @@ from .batch_metadata import (
     batch_metadata_internal_schema,
     batch_metadata_schema_sql,
 )
-from .change_plan import _build_change_plan
+from .change_plan import _build_change_plan, _require_crud_managed_regeneration
 from .engine import GenerationReport, generate_application, require_supported_preview_input
 from .file_writer import write_generated_file
 from .java_emitter import _validate_computed_read_runtime_support
@@ -58,13 +58,15 @@ def apply_change_plan(
     generation_run_id: str = "apply",
     file_acknowledgements: Sequence[tuple[str, str]] = (),
 ) -> ApplyReport:
-    """Apply an approved additive Change Plan to an existing generated package.
+    """Apply an approved additive Change Plan to an existing generated CRUD package.
 
     The method intentionally recomputes the Change Plan from the current manifest,
     committed baseline, and package state before touching files. Any hash drift,
-    destructive delta, or unsafe delta fails closed.
+    destructive delta, or unsafe delta fails closed. Non-CRUD archetypes are
+    rejected before that plan is built or its hash is compared.
     """
 
+    _require_crud_managed_regeneration(metadata, command="apply")
     require_supported_preview_input(metadata)
     if metadata.app_archetype == AppArchetype.CRUD:
         _validate_computed_read_runtime_support(metadata)
