@@ -365,6 +365,10 @@ adapter over the existing deterministic Engine functions and requires Python
 .venv/bin/python -m appbuilder.mcp_server
 ```
 
+FastMCP's PyPI startup update lookup is off by default for this entry point.
+Set `FASTMCP_CHECK_FOR_UPDATES=stable` or `prerelease` before starting the
+server to opt back in.
+
 Example MCP client config:
 
 ```json

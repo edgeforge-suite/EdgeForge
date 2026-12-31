@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from collections.abc import Iterable
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
@@ -512,6 +513,11 @@ def _manifest_hash(metadata: MetadataProject) -> str:
 
 
 def _engine_version() -> str:
+    try:
+        return importlib_metadata.version("appbuilder")
+    except importlib_metadata.PackageNotFoundError:
+        pass
+
     pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
     try:
         for line in pyproject_path.read_text(encoding="utf-8").splitlines():
