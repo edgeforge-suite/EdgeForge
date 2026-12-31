@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import stat
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +13,7 @@ from appbuilder.core import AppArchetype
 from appbuilder.metadata.models import CanonicalEntity, MetadataProject
 from appbuilder.target_profiles.catalog import TARGET_PROFILES
 
+from . import schema_baseline
 from .audit import render_generated_file_header
 from .batch_metadata import (
     BATCH_METADATA_SCHEMA_ID,
@@ -18,10 +21,16 @@ from .batch_metadata import (
     batch_metadata_schema_sql,
 )
 from .change_plan import _build_change_plan
-from .engine import GenerationReport, generate_application, require_supported_preview_input
+from .engine import (
+    GenerationReport,
+    _generate_application,
+    generate_application,
+    require_supported_preview_input,
+)
 from .file_writer import write_generated_file
 from .java_emitter import _validate_computed_read_runtime_support
 from .managed_files import _approved_apply_context
+from .package_fs import PackageFS, package_fs, package_scope
 from .schema_baseline import (
     build_schema_baseline,
     emit_schema_baseline,
@@ -114,10 +123,13 @@ def apply_change_plan(
         target_profile=target_profile,
         previous_baseline=load_schema_baseline(package_path),
     )
-    rollback_snapshot = _capture_package_snapshot(package_path, excluded=covered)
-    try:
+    migration_dir = package_path / "src/main/resources/db/migration"
+
+    def apply_files(
+        current_metadata: MetadataProject, filesystem: PackageFS,
+    ) -> tuple[list[Path], GenerationReport, Path]:
         migrations_created = _emit_additive_migrations(
-            metadata=metadata,
+            metadata=current_metadata,
             target_profile_name=target_profile.name,
             package_dir=package_path,
             plan=plan,
@@ -126,21 +138,25 @@ def apply_change_plan(
             generation_run_id=generation_run_id,
         )
 
+        # The projection runs the emitters directly. The real pass still calls
+        # the entry points where runtime failures exercise rollback.
+        emit_baseline = schema_baseline.emit_schema_baseline if filesystem.preflight else emit_schema_baseline
+        generate = _generate_application if filesystem.preflight else generate_application
         # Commit the approved schema projection inside the rollback boundary so
         # regeneration cannot get ahead of its uniqueness migration.
-        emit_schema_baseline(
-            metadata=metadata,
+        emit_baseline(
+            metadata=current_metadata,
             target_profile=target_profile,
             output_dir=package_path,
             flyway_high_water_mark=flyway_high_water_mark_from_paths(
-                (package_path / "src/main/resources/db/migration").glob("V*.sql")
+                filesystem.glob(migration_dir, "V*.sql")
             ),
             previous_baseline=load_schema_baseline(package_path),
         )
 
         with _approved_apply_context(managed_files):
-            generation_report = generate_application(
-                metadata,
+            generation_report = generate(
+                current_metadata,
                 managed_files.package if managed_files is not None else package_path,
                 source_manifest=source_manifest,
                 generation_run_id=generation_run_id,
@@ -158,26 +174,37 @@ def apply_change_plan(
                 + (f": {errors}" if errors else ".")
             )
         high_water_mark = flyway_high_water_mark_from_paths(
-            (package_path / "src/main/resources/db/migration").glob("V*.sql")
+            filesystem.glob(migration_dir, "V*.sql")
         )
-        baseline_path = emit_schema_baseline(
-            metadata=metadata,
+        baseline_path = emit_baseline(
+            metadata=current_metadata,
             target_profile=target_profile,
             output_dir=package_path,
             flyway_high_water_mark=high_water_mark,
             previous_baseline=load_schema_baseline(package_path),
         )
-        if managed_files is not None:
+        if managed_files is not None and not filesystem.preflight:
             generation_report.managed_file_record = managed_files.commit()
-    except Exception as exc:
-        unresolved = managed_files.rollback() if managed_files is not None else []
-        _restore_package_snapshot(package_path, rollback_snapshot, excluded=covered)
-        if unresolved:
-            raise ValueError(
-                f"{exc} Covered paths preserved for manual reconciliation: "
-                + ", ".join(unresolved)
-            ) from exc
-        raise
+        return migrations_created, generation_report, baseline_path
+
+    with package_scope(package_path) as filesystem:
+        # Discover paths using the same emitters and migration allocation.
+        # The projected baseline and SQL stay in memory.
+        with filesystem.project_changes():
+            apply_files(metadata.model_copy(deep=True), filesystem)
+
+        rollback_snapshot = _capture_package_snapshot(package_path, excluded=covered)
+        try:
+            migrations_created, generation_report, baseline_path = apply_files(metadata, filesystem)
+        except Exception as exc:
+            unresolved = managed_files.rollback() if managed_files is not None else []
+            _restore_package_snapshot(package_path, rollback_snapshot, excluded=covered)
+            if unresolved:
+                raise ValueError(
+                    f"{exc} Covered paths preserved for manual reconciliation: "
+                    + ", ".join(unresolved)
+                ) from exc
+            raise
 
     return ApplyReport(
         package_dir=package_path,
@@ -208,10 +235,9 @@ def _emit_additive_migrations(
         return []
 
     migration_dir = package_dir / "src" / "main" / "resources" / "db" / "migration"
-    migration_dir.mkdir(parents=True, exist_ok=True)
-    next_version = flyway_high_water_mark_from_paths(
-        (package_dir / "src/main/resources/db/migration").glob("V*.sql")
-    ) + 1
+    filesystem = package_fs(migration_dir, root=package_dir)
+    filesystem.mkdir(migration_dir)
+    next_version = flyway_high_water_mark_from_paths(filesystem.glob(migration_dir, "V*.sql")) + 1
     created: list[Path] = []
     for delta in sorted(deltas, key=_delta_sort_key):
         migration_path, content = _render_additive_migration(
@@ -224,7 +250,7 @@ def _emit_additive_migrations(
             source_manifest=source_manifest,
             generation_run_id=generation_run_id,
         )
-        if migration_path.exists():
+        if filesystem.file_mode(migration_path) is not None:
             raise ValueError(
                 f"Refusing to overwrite existing Flyway migration {migration_path.name}."
             )
@@ -481,36 +507,50 @@ def _delta_sort_key(delta: dict[str, Any]) -> tuple[str, str, str, str]:
     )
 
 
+@dataclass(frozen=True)
+class _Snapshot:
+    files: dict[str, tuple[bytes, int]]
+    links: dict[str, str]
+
+
 def _capture_package_snapshot(
     package_dir: Path, *, excluded: Collection[str] = ()
-) -> dict[str, bytes]:
-    if not package_dir.exists():
-        return {}
-    snapshot: dict[str, bytes] = {}
+) -> _Snapshot:
+    filesystem = package_fs(package_dir, root=package_dir)
+    files: dict[str, tuple[bytes, int]] = {}
+    links: dict[str, str] = {}
     for path in sorted(package_dir.rglob("*")):
         relative = path.relative_to(package_dir).as_posix()
-        if relative not in excluded and path.is_file() and not _skip_apply_rollback_path(path):
-            snapshot[relative] = path.read_bytes()
-    return snapshot
+        if relative in excluded or _skip_apply_rollback_path(path):
+            continue
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            links[relative] = os.readlink(path)
+        elif stat.S_ISREG(mode):
+            files[relative] = (filesystem.read_bytes(path), stat.S_IMODE(mode))
+    return _Snapshot(files, links)
 
 
 def _restore_package_snapshot(
-    package_dir: Path, snapshot: dict[str, bytes], *, excluded: Collection[str] = ()
+    package_dir: Path, snapshot: _Snapshot, *, excluded: Collection[str] = ()
 ) -> None:
-    expected = set(snapshot)
-    if package_dir.exists():
-        for path in sorted(package_dir.rglob("*"), reverse=True):
-            relative = path.relative_to(package_dir).as_posix()
-            if relative in excluded or not path.is_file() or _skip_apply_rollback_path(path):
-                continue
-            if relative not in expected:
-                path.unlink()
-    for relative, content in snapshot.items():
-        if relative in excluded:
+    filesystem = package_fs(package_dir, root=package_dir)
+    for path in sorted(package_dir.rglob("*"), reverse=True):
+        relative = path.relative_to(package_dir).as_posix()
+        if (
+            relative in excluded or relative in snapshot.links
+            or _skip_apply_rollback_path(path) or not stat.S_ISREG(path.lstat().st_mode)
+        ):
+            continue
+        if relative not in snapshot.files:
+            filesystem.unlink(path)
+    for relative, (content, mode) in snapshot.files.items():
+        if relative in excluded or any(parent.as_posix() in snapshot.links for parent in Path(relative).parents):
             continue
         path = package_dir / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
+        current = filesystem.file_mode(path)
+        if current is None or stat.S_IMODE(current) != mode or filesystem.read_bytes(path) != content:
+            filesystem.write_bytes(path, content, mode=mode)
 
 
 def _skip_apply_rollback_path(path: Path) -> bool:

@@ -19,6 +19,12 @@ their own.
 
 ## [Unreleased]
 
+## [5.1.0] — Engine regeneration and package writes
+
+- Confine Generate and CRUD Apply filesystem changes to the selected package.
+  Refuse linked destinations and parent directories, and replace existing
+  output files without modifying the contents of other hard links.
+
 - Guard four CRUD regeneration destinations with versioned
   `.edgeforge/managed-files-v1.json`. Keep this record in the generated package's
   version control. Change Plan 1.1 reports file impacts and binds exact

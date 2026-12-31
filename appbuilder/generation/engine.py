@@ -36,6 +36,7 @@ from .managed_files import (
     classify_managed_files,
     inspect_managed_files,
 )
+from .package_fs import package_fs, package_scope
 from .passthrough_emitter import emit_passthrough_sources
 from .regeneration import (
     GenerationContext,
@@ -82,6 +83,20 @@ def generate_application(
 ) -> GenerationReport:
     """Generate a standalone application from normalized metadata."""
 
+    package = Path(output_dir)
+    with package_scope(package):
+        return _generate_application(
+            metadata, package, source_manifest=source_manifest, generation_run_id=generation_run_id
+        )
+
+
+def _generate_application(
+    metadata: MetadataProject | KafkaMetadata,
+    output_dir: Path,
+    *,
+    source_manifest: str,
+    generation_run_id: str | None,
+) -> GenerationReport:
     archetype = metadata.app_archetype
     from .write_contract import validate_write_contracts
     validate_write_contracts(metadata)
@@ -162,7 +177,7 @@ def _generate_kafka_application(
     """Generate a Kafka topic-to-topic integration app."""
 
     output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
+    package_fs(output_path, root=output_path).mkdir(output_path)
 
     if generation_run_id is None:
         generation_run_id = datetime.now(tz=timezone.utc).strftime("%Y%m%d%H%M%S")
@@ -260,7 +275,7 @@ def _generate_crud_application(
     if direct:
         classify_managed_files(managed_files, metadata, target_profile, generation_context.baseline)
         managed_files.refuse_direct_replacement()
-    output_path.mkdir(parents=True, exist_ok=True)
+    package_fs(output_path, root=output_path).mkdir(output_path)
     legacy_warnings = (
         protect_legacy_generated_files(output_path)
         if generation_context.mode == "legacy"
@@ -414,15 +429,17 @@ def _generate_crud_application(
         *stale_java_warnings,
         *_collect_generation_warnings(metadata),
     ]
-    harness_report = run_compatibility_harness(metadata, output_path)
-    warnings.extend(
-        f"harness:{check.name}: {check.message}"
-        for check in harness_report.checks
-        if not check.passed
-    )
+    harness_report = None
+    if not package_fs(output_path, root=output_path).preflight:
+        harness_report = run_compatibility_harness(metadata, output_path)
+        warnings.extend(
+            f"harness:{check.name}: {check.message}"
+            for check in harness_report.checks
+            if not check.passed
+        )
 
     files_created.append(emit_framework_provenance(output_path, target_profile))
-    record = managed_files.commit() if direct and harness_report.passed else None
+    record = managed_files.commit() if direct and harness_report and harness_report.passed else None
     return GenerationReport(
         output_dir=output_path,
         files_created=files_created,
@@ -502,7 +519,7 @@ def _generate_passthrough_application(
 
     target_profile = TARGET_PROFILES[metadata.target_profile]
     output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
+    package_fs(output_path, root=output_path).mkdir(output_path)
 
     if generation_run_id is None:
         generation_run_id = datetime.now(tz=timezone.utc).strftime("%Y%m%d%H%M%S")

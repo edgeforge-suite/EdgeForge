@@ -21,6 +21,7 @@ from .batch_metadata import has_batch_jobs, owns_batch_metadata
 from .container_policy import base_references
 from .dependency_policy import policy_properties
 from .file_writer import write_generated_file
+from .package_fs import package_fs
 from .passthrough_helpers import _system_env_var, _system_property_key
 from .plugin_policy import build_plugins
 from .utils import to_snake_case
@@ -182,13 +183,13 @@ def emit_build_files(
             generation_run_id=generation_run_id,
         )
         if write_covered is None:
-            path.write_text(content, encoding="utf-8")
+            package_fs(path, root=output_dir).write_text(path, content, encoding="utf-8")
         else:
             write_covered(path, content)
         files.append(path)
 
     readme_path = output_dir / "README.md"
-    readme_path.write_text(
+    package_fs(readme_path, root=output_dir).write_text(readme_path,
         _render_readme(
             metadata=metadata,
             target_profile=target_profile,
@@ -222,7 +223,7 @@ def emit_build_files(
     )
 
     application_path = output_dir / CRUD_APPLICATION_YAML
-    application_path.parent.mkdir(parents=True, exist_ok=True)
+    package_fs(application_path, root=output_dir).mkdir(application_path.parent)
     content = renderers[CRUD_APPLICATION_YAML](
         metadata=metadata,
         target_profile=target_profile,
@@ -230,7 +231,7 @@ def emit_build_files(
         generation_run_id=generation_run_id,
     )
     if write_covered is None:
-        application_path.write_text(content, encoding="utf-8")
+        package_fs(application_path, root=output_dir).write_text(application_path, content, encoding="utf-8")
     else:
         write_covered(application_path, content)
     files.append(application_path)
@@ -250,7 +251,7 @@ def emit_passthrough_build_files(
     files: list[Path] = []
 
     pom_path = output_dir / "pom.xml"
-    pom_path.write_text(
+    package_fs(pom_path, root=output_dir).write_text(pom_path,
         _render_passthrough_pom_xml(
             metadata=metadata,
             target_profile=target_profile,
@@ -262,7 +263,7 @@ def emit_passthrough_build_files(
     files.append(pom_path)
 
     dockerfile_path = output_dir / "Dockerfile"
-    dockerfile_path.write_text(
+    package_fs(dockerfile_path, root=output_dir).write_text(dockerfile_path,
         _render_dockerfile(
             metadata=metadata,
             target_profile=target_profile,
@@ -274,7 +275,7 @@ def emit_passthrough_build_files(
     files.append(dockerfile_path)
 
     readme_path = output_dir / "README.md"
-    readme_path.write_text(
+    package_fs(readme_path, root=output_dir).write_text(readme_path,
         _render_passthrough_readme(
             metadata=metadata,
             target_profile=target_profile,
@@ -307,9 +308,9 @@ def emit_passthrough_build_files(
     )
 
     resources_dir = output_dir / "src" / "main" / "resources"
-    resources_dir.mkdir(parents=True, exist_ok=True)
+    package_fs(resources_dir, root=output_dir).mkdir(resources_dir)
     application_path = resources_dir / "application.yaml"
-    application_path.write_text(
+    package_fs(application_path, root=output_dir).write_text(application_path,
         _render_passthrough_application_yaml(
             metadata=metadata,
             target_profile=target_profile,
@@ -812,7 +813,7 @@ def _emit_agent_context_files(
     written: list[Path] = []
 
     agent_context_path = output_dir / _AGENT_CONTEXT_FILENAME
-    agent_context_path.write_text(
+    package_fs(agent_context_path, root=output_dir).write_text(agent_context_path,
         _render_agent_context(
             metadata=metadata,
             target_profile=target_profile,
@@ -827,8 +828,7 @@ def _emit_agent_context_files(
     if emit_tool_stubs:
         for relative_path, link_prefix in _AGENT_TOOL_STUBS:
             stub_path = output_dir / relative_path
-            stub_path.parent.mkdir(parents=True, exist_ok=True)
-            stub_path.write_text(
+            package_fs(stub_path, root=output_dir).write_text(stub_path,
                 _render_agent_tool_stub(metadata=metadata, link_prefix=link_prefix),
                 encoding="utf-8",
             )

@@ -8,6 +8,7 @@ from appbuilder.metadata.models import CanonicalField, CanonicalOperation, Metad
 from appbuilder.target_profiles.catalog import TargetProfile
 
 from .java_emitter import _render_application_test
+from .package_fs import package_fs
 from .passthrough_helpers import (
     _application_class_name,
     _client_class_name,
@@ -39,7 +40,7 @@ def emit_passthrough_sources(
     validate_write_contracts(metadata)
     root_package = base_package(metadata)
     root_path = output_dir / "src" / "main" / "java" / package_path(root_package)
-    root_path.mkdir(parents=True, exist_ok=True)
+    package_fs(root_path, root=output_dir).mkdir(root_path)
 
     upstream_contract_name = _upstream_contract_name(metadata)
     upstream_operations = [

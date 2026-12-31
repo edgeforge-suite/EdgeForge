@@ -25,6 +25,7 @@ from appbuilder.rules import RuleType
 from appbuilder.target_profiles.catalog import TARGET_PROFILES
 
 from .audit import render_generated_file_header
+from .package_fs import package_fs
 from .utils import (
     canonical_field_name,
     contract_field_name,
@@ -184,9 +185,9 @@ def generate_demo_ui(
     panels = _build_operation_panels(metadata)
 
     static_dir = output_dir / "src" / "main" / "resources" / "static"
-    static_dir.mkdir(parents=True, exist_ok=True)
+    package_fs(static_dir, root=output_dir).mkdir(static_dir)
     html_path = static_dir / "index.html"
-    html_path.write_text(
+    package_fs(html_path, root=output_dir).write_text(html_path,
         _render_operator_dashboard(
             metadata=metadata,
             panels=panels,
