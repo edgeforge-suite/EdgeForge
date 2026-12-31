@@ -99,6 +99,10 @@ def test_built_wheel_records_distribution_version(tmp_path: Path) -> None:
     extracted = tmp_path / "wheel-extracted"
     with zipfile.ZipFile(wheels[0]) as wheel:
         wheel.extractall(extracted)
+    (extracted / "pyproject.toml").write_text(
+        '[project]\nname = "host-project"\nversion = "1.0.0"\n',
+        encoding="utf-8",
+    )
 
     project = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
     env = os.environ.copy()
