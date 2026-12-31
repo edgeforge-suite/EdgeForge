@@ -76,6 +76,7 @@ def test_built_wheel_records_distribution_version(tmp_path: Path) -> None:
     for filename in ("pyproject.toml", "LICENSE", "NOTICE"):
         shutil.copy2(repo_root / filename, source_copy / filename)
     wheel_dir = tmp_path / "wheels"
+    project = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
 
     subprocess.run(
         [
@@ -104,7 +105,6 @@ def test_built_wheel_records_distribution_version(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    project = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
     env = os.environ.copy()
     env["PYTHONPATH"] = str(extracted)
     result = subprocess.run(
@@ -124,3 +124,36 @@ def test_built_wheel_records_distribution_version(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == project["project"]["version"]
+
+    stale_version = project["project"]["version"]
+    switched_version = f"{stale_version}.post1"
+    source_pyproject = source_copy / "pyproject.toml"
+    source_pyproject.write_text(
+        source_pyproject.read_text(encoding="utf-8").replace(
+            f'version = "{stale_version}"',
+            f'version = "{switched_version}"',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    assert (source_copy / "appbuilder.egg-info").is_dir()
+
+    source_env = os.environ.copy()
+    source_env["PYTHONPATH"] = str(source_copy)
+    source_result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "from appbuilder.generation.schema_baseline import _engine_version; "
+                "print(_engine_version())"
+            ),
+        ],
+        cwd=tmp_path,
+        env=source_env,
+        text=True,
+        capture_output=True,
+    )
+
+    assert source_result.returncode == 0, source_result.stderr
+    assert source_result.stdout.strip() == switched_version

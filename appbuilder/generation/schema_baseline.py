@@ -522,10 +522,15 @@ def _engine_version() -> str:
 
     if distribution is not None:
         try:
+            # Wheel metadata distinguishes an installation from in-tree egg build metadata.
+            installed_wheel = distribution.read_text("WHEEL") is not None
+        except (AttributeError, OSError, UnicodeDecodeError):
+            installed_wheel = False
+        try:
             installed_package_root = Path(distribution.locate_file("appbuilder")).resolve()
         except (OSError, TypeError):
             installed_package_root = None
-        if installed_package_root == package_root:
+        if installed_wheel and installed_package_root == package_root:
             return distribution.version
 
     pyproject_path = package_root.parent / "pyproject.toml"

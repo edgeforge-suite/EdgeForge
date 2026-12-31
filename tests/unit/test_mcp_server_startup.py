@@ -69,6 +69,7 @@ def test_mcp_startup_does_not_call_fastmcp_update_http_path(tmp_path: Path) -> N
     env = os.environ.copy()
     env.pop("FASTMCP_CHECK_FOR_UPDATES", None)
     env["FASTMCP_SHOW_SERVER_BANNER"] = "1"
+    env["FASTMCP_HOME"] = str(tmp_path / "fastmcp-home")
     pythonpath = str(repo_root)
     if env.get("PYTHONPATH"):
         pythonpath += os.pathsep + env["PYTHONPATH"]
