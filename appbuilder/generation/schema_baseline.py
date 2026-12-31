@@ -513,17 +513,17 @@ def _manifest_hash(metadata: MetadataProject) -> str:
 
 
 def _engine_version() -> str:
-    try:
-        return importlib_metadata.version("appbuilder")
-    except importlib_metadata.PackageNotFoundError:
-        pass
-
     pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
     try:
         for line in pyproject_path.read_text(encoding="utf-8").splitlines():
             if line.strip().startswith("version ="):
                 return line.split("=", 1)[1].strip().strip('"')
     except OSError:
+        pass
+
+    try:
+        return importlib_metadata.version("appbuilder")
+    except importlib_metadata.PackageNotFoundError:
         return "unknown"
     return "unknown"
 
