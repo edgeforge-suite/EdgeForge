@@ -1,6 +1,16 @@
 """Bounded offline controls for the reference dependency correction."""
 
+import importlib.util
+
 import pytest
+
+pytestmark = pytest.mark.skipif(
+    any(
+        importlib.util.find_spec(module) is None
+        for module in ("fastmcp", "joserfc", "authlib", "dns")
+    ),
+    reason='requires optional server dependencies: install appbuilder[server]',
+)
 
 
 def test_joserfc_rejects_oversized_compact_input_before_splitting():
