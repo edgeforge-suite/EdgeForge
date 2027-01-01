@@ -74,6 +74,10 @@ The server entry point is:
 python -m appbuilder.mcp_server
 ```
 
+FastMCP's PyPI startup update lookup is off by default for this entry point.
+Set `FASTMCP_CHECK_FOR_UPDATES=stable` or `prerelease` before starting the
+server to opt back in.
+
 Engine v5 requires Python 3.11+, including its FastMCP entry point. FastMCP is
 an unconditional declared dependency; older interpreter installs are not a
 supported non-MCP subset. This supersedes the earlier version-marker guidance.

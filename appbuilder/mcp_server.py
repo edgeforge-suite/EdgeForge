@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from appbuilder.mcp.tools import ENGINE_MCP_TOOLS
 
 SERVER_NAME = "edgeforge-engine"
@@ -27,6 +29,7 @@ def create_mcp_server() -> object:
 def main() -> None:
     """Run the local stdio MCP server."""
 
+    os.environ.setdefault("FASTMCP_CHECK_FOR_UPDATES", "off")
     mcp = create_mcp_server()
     mcp.run()
 
