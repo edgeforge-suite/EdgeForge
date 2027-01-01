@@ -58,7 +58,9 @@ def test_editable_install_appbuilder_command_runs_outside_repo(tmp_path: Path) -
             "assert set(d.metadata.get_all('License-File')) == {'LICENSE', 'NOTICE'}; "
             "assert not any('Proprietary' in c for c in d.metadata.get_all('Classifier', [])); "
             "assert 'Programming Language :: Python :: 3.10' not in d.metadata.get_all('Classifier', []); "
-            "assert 'fastmcp==3.4.10' in d.requires; "
+            "requires=d.requires or []; "
+            "assert any(r.startswith('fastmcp==3.4.10') and 'extra' in r and 'server' in r for r in requires); "
+            "assert not any(r.lower().startswith('jinja2') for r in requires); "
             "files={str(p).split('/')[-1] for p in d.files}; "
             "assert {'LICENSE', 'NOTICE'} <= files"
         )],

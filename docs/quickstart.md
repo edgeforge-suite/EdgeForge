@@ -16,8 +16,9 @@ cd EdgeForge
 ```
 
 The constrained setup below downloads Python packages; Maven may download from Central. An
-offline build requires an already populated compatible cache. Do not call a
-package-only or skipped-test build executed-test proof.
+offline build requires an already populated compatible cache. It uses the full
+source-tree requirements profile, including the optional MCP server dependencies.
+Do not call a package-only or skipped-test build executed-test proof.
 
 ```bash
 python3.11 --version

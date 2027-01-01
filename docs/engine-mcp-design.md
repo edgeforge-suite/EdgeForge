@@ -78,9 +78,11 @@ FastMCP's PyPI startup update lookup is off by default for this entry point.
 Set `FASTMCP_CHECK_FOR_UPDATES=stable` or `prerelease` before starting the
 server to opt back in.
 
-Engine v5 requires Python 3.11+, including its FastMCP entry point. FastMCP is
-an unconditional declared dependency; older interpreter installs are not a
-supported non-MCP subset. This supersedes the earlier version-marker guidance.
+Engine v5 requires Python 3.11+. FastMCP is an optional server dependency:
+install `appbuilder[server]` for wheel-based MCP use, or use the full
+source-tree `requirements.txt` install that Studio and the quickstart use. The
+small default wheel install supports generation without the server; starting
+this entry point there exits with the `appbuilder[server]` install instruction.
 
 Example Studio / Claude Code / Codex client config:
 

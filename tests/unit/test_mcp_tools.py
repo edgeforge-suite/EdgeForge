@@ -33,6 +33,11 @@ from appbuilder.mcp_server import create_mcp_server, register_tools
 
 WORKSPACE_MANIFEST = Path("examples/input-projects/workspace-items/app-definition.yaml")
 
+requires_fastmcp = pytest.mark.skipif(
+    importlib.util.find_spec("fastmcp") is None,
+    reason='requires optional server dependencies: install appbuilder[server]',
+)
+
 
 def _copy_fixture_into_allowed_root(tmp_path: Path, fixture_dir: Path) -> Path:
     package_root = tmp_path / fixture_dir.name
@@ -363,16 +368,15 @@ def test_mcp_server_registers_only_phase_4_engine_tools() -> None:
     ]
 
 
+@requires_fastmcp
 def test_mcp_server_smoke_creates_fastmcp_server_when_available() -> None:
-    if importlib.util.find_spec("fastmcp") is None:
-        pytest.skip("FastMCP is not installed")
-
     server = create_mcp_server()
 
     assert server is not None
     assert callable(getattr(server, "run", None))
 
 
+@requires_fastmcp
 def test_mcp_client_lists_all_seven_tools_and_calls_catalogs(monkeypatch) -> None:
     from appbuilder.target_profiles.catalog import TARGET_PROFILES
 

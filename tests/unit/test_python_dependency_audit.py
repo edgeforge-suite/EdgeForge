@@ -229,7 +229,11 @@ def test_direct_declarations_and_reference_lock_agree() -> None:
         if line.strip() and not line.startswith("#")
     ]
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert sorted(declared) == sorted(project["dependencies"] + project["optional-dependencies"]["dev"])
+    assert sorted(declared) == sorted(
+        project["dependencies"]
+        + project["optional-dependencies"]["server"]
+        + project["optional-dependencies"]["dev"]
+    )
     lock = audit.parse_lock((root / "requirements-lock.txt").read_text(encoding="utf-8"))
     assert lock
     for requirement in declared:

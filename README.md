@@ -326,6 +326,11 @@ a PR list here.
 
 ## Local Run
 
+The source-tree `requirements.txt` install is the full profile used by Studio
+and the guide, including the optional MCP server dependencies. A built wheel's
+default install is the small generation profile; install the distribution as
+`appbuilder[server]` when MCP server support is needed.
+
 Install dependencies:
 
 ```bash
@@ -359,7 +364,10 @@ mvn clean compile
 
 Phase 4 exposes EdgeForge Engine as a local stdio MCP server. It is a thin
 adapter over the existing deterministic Engine functions and requires Python
-3.11+ (the Engine v5 minimum, including FastMCP):
+3.11+. The source-tree `requirements.txt` install above includes its optional
+server dependencies. When installing a built wheel instead of using that full
+source-tree setup, install `appbuilder[server]`; the default small wheel install
+does not start the server and reports that install command:
 
 ```bash
 .venv/bin/python -m appbuilder.mcp_server

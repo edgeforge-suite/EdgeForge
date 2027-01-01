@@ -3,12 +3,14 @@
 # Product name = EdgeForge; the Python distribution/module is `appbuilder`.
 #
 # This packaging is ADDITIVE. `pip install -r requirements.txt` remains the
-# supported local install across Python 3.11+; CI's Python 3.11 reference
-# additionally constrains it with `requirements-lock.txt`. The
-# runtime `dependencies` plus the `dev` extra below together MIRROR
-# requirements.txt exactly (runtime pins as `dependencies`, the `pytest` pin as
-# `dev`) — keep them in sync (no version drift). `python -m appbuilder.cli` and
-# `python -m appbuilder.mcp_server` keep working unchanged.
+# supported full local install across Python 3.11+; CI's Python 3.11 reference
+# additionally constrains it with `requirements-lock.txt`. The runtime
+# `dependencies`, the `server` extra and the `dev` extra below together MIRROR
+# requirements.txt exactly (runtime/server pins as dependencies, the `pytest`
+# pin as `dev`) — keep them in sync (no version drift).
+# `python -m appbuilder.cli` works with the small runtime install;
+# `python -m appbuilder.mcp_server` requires the `server` extra or the full
+# requirements.txt install used by Studio and the guide.
 
 [build-system]
 requires = ["setuptools>=77.0.3"]
@@ -37,17 +39,21 @@ classifiers = [
     "Topic :: Software Development :: Code Generators",
 ]
 
-# The runtime subset of requirements.txt (same exact pins); the pytest pin
-# lives in the `dev` extra below.
+# The small runtime subset of requirements.txt (same exact pins). MCP server
+# support lives in the `server` extra; the pytest pin lives in the `dev` extra.
 dependencies = [
     "PyYAML==6.0.3",
-    "Jinja2==3.1.6",
     "pydantic==2.11.7",
     "jsonschema==4.26.0",
-    "fastmcp==3.4.10",
 ]
 
 [project.optional-dependencies]
+# Optional local stdio MCP server dependencies — mirrors the fastmcp pin in
+# requirements.txt so Studio and the guide keep the full server profile.
+server = [
+    "fastmcp==3.4.10",
+]
+
 # Dev/test tooling — mirrors the pytest pin in requirements.txt.
 dev = [
     "pytest==9.0.3",

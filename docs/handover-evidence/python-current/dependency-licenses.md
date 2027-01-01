@@ -1,6 +1,6 @@
 # Engine Python dependency licenses
 
-Scan time: 2026-11-14T15:34:39.449237Z. Tool: pip-licenses 5.5.5. Packages: 76. Copyleft/UNKNOWN classifications requiring review: 1. This is inventory, not a license acceptance decision.
+Scan time: 2027-01-01T03:36:26.453324Z. Tool: pip-licenses 5.5.5. Packages: 74. Copyleft/UNKNOWN classifications requiring review: 1. This is inventory, not a license acceptance decision.
 
 | Package | Version | License | Scope |
 |---|---|---|---|
@@ -36,7 +36,6 @@ Scan time: 2026-11-14T15:34:39.449237Z. Tool: pip-licenses 5.5.5. Packages: 76. 
 | `jaraco.context` | 6.1.2 | MIT | transitive |
 | `jaraco.functools` | 4.6.0 | MIT | transitive |
 | `jeepney` | 0.9.0 | MIT | transitive |
-| `Jinja2` | 3.1.6 | BSD License | direct |
 | `joserfc` | 1.7.6 | BSD License | transitive |
 | `jsonref` | 1.1.0 | MIT | transitive |
 | `jsonschema` | 4.26.0 | MIT | direct |
@@ -44,7 +43,6 @@ Scan time: 2026-11-14T15:34:39.449237Z. Tool: pip-licenses 5.5.5. Packages: 76. 
 | `jsonschema-specifications` | 2025.9.1 | MIT | transitive |
 | `keyring` | 25.7.0 | MIT | transitive |
 | `markdown-it-py` | 4.2.0 | MIT License | transitive |
-| `MarkupSafe` | 3.0.3 | BSD-3-Clause | transitive |
 | `mcp` | 1.30.0 | MIT License | transitive |
 | `mdurl` | 0.1.2 | MIT License | transitive |
 | `more-itertools` | 11.1.0 | MIT | transitive |

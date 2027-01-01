@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from importlib import metadata as importlib_metadata
 from pathlib import Path
 
@@ -21,6 +22,17 @@ class _FakeDistribution:
     def read_text(self, path: str) -> str | None:
         assert path == "WHEEL"
         return "Wheel-Version: 1.0\n" if self.installed_wheel else None
+
+
+def _patch_distributions(
+    monkeypatch: pytest.MonkeyPatch,
+    distributions: list[_FakeDistribution],
+) -> None:
+    monkeypatch.setattr(
+        importlib_metadata,
+        "distributions",
+        lambda *args, **kwargs: iter(distributions),
+    )
 
 
 def _use_fake_source_tree(
@@ -50,7 +62,7 @@ def test_engine_version_uses_metadata_for_owning_distribution(
 ) -> None:
     package_root = _use_fake_source_tree(monkeypatch, tmp_path)
     distribution = _FakeDistribution("9.8.7", package_root)
-    monkeypatch.setattr(importlib_metadata, "distribution", lambda name: distribution)
+    _patch_distributions(monkeypatch, [distribution])
 
     assert schema_baseline._engine_version() == "9.8.7"
 
@@ -61,7 +73,7 @@ def test_engine_version_prefers_source_over_non_owning_distribution(
 ) -> None:
     _use_fake_source_tree(monkeypatch, tmp_path)
     distribution = _FakeDistribution("9.8.7", tmp_path / "other" / "appbuilder")
-    monkeypatch.setattr(importlib_metadata, "distribution", lambda name: distribution)
+    _patch_distributions(monkeypatch, [distribution])
 
     assert schema_baseline._engine_version() == "5.1.0"
 
@@ -72,8 +84,70 @@ def test_engine_version_prefers_source_over_stale_build_metadata(
 ) -> None:
     package_root = _use_fake_source_tree(monkeypatch, tmp_path)
     distribution = _FakeDistribution("5.0.0", package_root, installed_wheel=False)
-    monkeypatch.setattr(importlib_metadata, "distribution", lambda name: distribution)
+    _patch_distributions(monkeypatch, [distribution])
 
+    assert schema_baseline._engine_version() == "5.1.0"
+
+
+def test_engine_version_selects_running_version_when_old_metadata_is_found_first(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    package_root = _use_fake_source_tree(monkeypatch, tmp_path, version="5.2.0")
+    old_distribution = _FakeDistribution("5.0.0", package_root)
+    running_distribution = _FakeDistribution("5.1.0", package_root)
+    _patch_distributions(monkeypatch, [old_distribution, running_distribution])
+
+    assert schema_baseline._engine_version() == "5.1.0"
+
+
+def test_engine_version_selects_running_version_with_metadata_dirs_old_found_first(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "target"
+    package_root = target / "appbuilder"
+    generation_dir = package_root / "generation"
+    generation_dir.mkdir(parents=True)
+    module_file = generation_dir / "schema_baseline.py"
+    module_file.write_text("", encoding="utf-8")
+    (target / "pyproject.toml").write_text(
+        '[project]\nname = "appbuilder"\nversion = "5.2.0"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(schema_baseline, "__file__", str(module_file))
+
+    for version in ("5.0.0", "5.1.0"):
+        dist_info = target / f"appbuilder-{version}.dist-info"
+        dist_info.mkdir()
+        (dist_info / "METADATA").write_text(
+            f"Metadata-Version: 2.1\nName: appbuilder\nVersion: {version}\n",
+            encoding="utf-8",
+        )
+        (dist_info / "WHEEL").write_text("Wheel-Version: 1.0\n", encoding="utf-8")
+
+    monkeypatch.syspath_prepend(str(target))
+    real_listdir = os.listdir
+
+    def old_metadata_first(path: object) -> list[str]:
+        entries = list(real_listdir(path))
+        if Path(path) == target:
+            entries.sort(
+                key=lambda entry: {
+                    "appbuilder-5.0.0.dist-info": 0,
+                    "appbuilder-5.1.0.dist-info": 1,
+                }.get(entry, 2)
+            )
+        return entries
+
+    monkeypatch.setattr(os, "listdir", old_metadata_first)
+
+    owning_versions = [
+        distribution.version
+        for distribution in importlib_metadata.distributions(name="appbuilder")
+        if Path(distribution.locate_file("appbuilder")).resolve() == package_root.resolve()
+    ]
+    assert owning_versions[:2] == ["5.0.0", "5.1.0"]
     assert schema_baseline._engine_version() == "5.1.0"
 
 
@@ -83,10 +157,7 @@ def test_engine_version_uses_source_when_distribution_is_missing(
 ) -> None:
     _use_fake_source_tree(monkeypatch, tmp_path)
 
-    def missing_distribution(name: str) -> object:
-        raise importlib_metadata.PackageNotFoundError(name)
-
-    monkeypatch.setattr(importlib_metadata, "distribution", missing_distribution)
+    _patch_distributions(monkeypatch, [])
 
     assert schema_baseline._engine_version() == "5.1.0"
 
@@ -97,9 +168,6 @@ def test_engine_version_ignores_unrelated_project_pyproject(
 ) -> None:
     _use_fake_source_tree(monkeypatch, tmp_path, project_name="host-project", version="1.0.0")
 
-    def missing_distribution(name: str) -> object:
-        raise importlib_metadata.PackageNotFoundError(name)
-
-    monkeypatch.setattr(importlib_metadata, "distribution", missing_distribution)
+    _patch_distributions(monkeypatch, [])
 
     assert schema_baseline._engine_version() == "unknown"

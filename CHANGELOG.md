@@ -19,6 +19,17 @@ their own.
 
 ## [Unreleased]
 
+- Record the real Engine version in generated schema baseline and Change Plan
+  metadata from installed wheels and source checkouts, and disable FastMCP's
+  startup update lookup by default while preserving explicit operator opt-in.
+  ([PR #22](https://github.com/edgeforge-suite/EdgeForge/pull/22))
+
+- Move MCP server libraries behind the optional `appbuilder[server]` install
+  while keeping the full source-tree `requirements.txt` server profile used by
+  Studio and the guide. Remove the unused direct Jinja2 dependency, report the
+  server extra clearly when it is missing, and select the running package's
+  version when upgraded `--target` installs retain stale wheel metadata.
+
 ## [5.1.0] — Engine regeneration and package writes
 
 - Confine Generate and CRUD Apply filesystem changes to the selected package.

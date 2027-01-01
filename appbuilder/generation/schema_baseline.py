@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import tomllib
 from collections.abc import Iterable
 from importlib import metadata as importlib_metadata
@@ -515,12 +516,8 @@ def _manifest_hash(metadata: MetadataProject) -> str:
 
 def _engine_version() -> str:
     package_root = Path(__file__).resolve().parents[1]
-    try:
-        distribution = importlib_metadata.distribution("appbuilder")
-    except importlib_metadata.PackageNotFoundError:
-        distribution = None
-
-    if distribution is not None:
+    owning_distributions = []
+    for distribution in importlib_metadata.distributions(name="appbuilder"):
         try:
             # Wheel metadata distinguishes an installation from in-tree egg build metadata.
             installed_wheel = distribution.read_text("WHEEL") is not None
@@ -531,7 +528,22 @@ def _engine_version() -> str:
         except (OSError, TypeError):
             installed_package_root = None
         if installed_wheel and installed_package_root == package_root:
-            return distribution.version
+            owning_distributions.append(distribution)
+
+    if len(owning_distributions) == 1:
+        return owning_distributions[0].version
+    if len(owning_distributions) > 1:
+        # pip --target upgrades can leave stale wheel metadata beside the running package.
+        # importlib.metadata's filesystem ordering is arbitrary, so use the running
+        # package's own version to select the current metadata.
+        versions = {distribution.version for distribution in owning_distributions}
+        if len(versions) == 1:
+            return owning_distributions[0].version
+        running_version = getattr(sys.modules.get("appbuilder"), "__version__", None)
+        if isinstance(running_version, str):
+            for distribution in owning_distributions:
+                if distribution.version == running_version:
+                    return distribution.version
 
     pyproject_path = package_root.parent / "pyproject.toml"
     try:
