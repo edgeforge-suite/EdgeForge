@@ -46,12 +46,26 @@ CHANGE_PLAN_SCHEMA_PATH = (
 ChangeClassification = Literal["none", "additive", "unsafe", "destructive"]
 
 
+def _require_crud_managed_regeneration(metadata: MetadataProject, *, command: str) -> None:
+    """Fail closed when plan or apply is asked to manage a non-CRUD package."""
+
+    archetype = metadata.app_archetype
+    if archetype == AppArchetype.CRUD:
+        return
+    archetype_name = archetype.value if isinstance(archetype, AppArchetype) else str(archetype)
+    raise ValueError(
+        f"appbuilder {command} does not support archetype '{archetype_name}'. "
+        "Managed regeneration currently supports CRUD packages only. "
+        "Generate into a separate, empty directory and compare the outputs."
+    )
+
+
 def build_change_plan(
     *,
     metadata: MetadataProject,
     package_dir: str | Path,
 ) -> dict[str, Any]:
-    """Build a deterministic read-only Change Plan for an existing package."""
+    """Build a deterministic read-only Change Plan for an existing CRUD package."""
 
     plan, _ = _build_change_plan(metadata=metadata, package_dir=package_dir)
     return plan
@@ -62,6 +76,7 @@ def _build_change_plan(
     metadata: MetadataProject,
     package_dir: str | Path,
 ) -> tuple[dict[str, Any], ManagedFiles | None]:
+    _require_crud_managed_regeneration(metadata, command="plan")
     from .write_contract import validate_write_contracts
     validate_write_contracts(metadata)
     if metadata.app_archetype == AppArchetype.CRUD:

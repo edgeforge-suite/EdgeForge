@@ -2,13 +2,14 @@ import copy
 import io
 import json
 import shutil
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import pytest
 from jsonschema.exceptions import ValidationError
 
 from appbuilder.cli import main
+from appbuilder.core.path_safety import ALLOWED_ROOTS_ENV, SHARED_MODE_ENV
 from appbuilder.generation import engine as generation_engine
 from appbuilder.generation import generate_application
 from appbuilder.generation.apply import apply_change_plan
@@ -380,6 +381,66 @@ def test_change_plan_cli_refuses_to_write_out_file_inside_package(tmp_path: Path
 
     assert exit_code == 1
     assert not (package_dir / "change-plan.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("manifest", "archetype"),
+    [
+        ("tests/fixtures/kafka-integration/manifest.yaml", "kafka-integration"),
+        (
+            "examples/input-projects/country-router/app-definition.yaml",
+            "passthrough-router",
+        ),
+    ],
+)
+def test_plan_and_apply_reject_non_crud_packages_without_mutating_them(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    manifest: str,
+    archetype: str,
+) -> None:
+    monkeypatch.delenv(ALLOWED_ROOTS_ENV, raising=False)
+    monkeypatch.delenv(SHARED_MODE_ENV, raising=False)
+    package_dir = tmp_path / "fresh-package"
+    generated_stdout = io.StringIO()
+    generated_stderr = io.StringIO()
+    with redirect_stdout(generated_stdout), redirect_stderr(generated_stderr):
+        generated = main(
+            [
+                "generate",
+                "--manifest",
+                manifest,
+                "--output",
+                str(package_dir),
+                "--generation-run-id",
+                "unsupported-archetype",
+            ]
+        )
+    assert generated == 0, generated_stderr.getvalue()
+
+    for command in ("plan", "apply"):
+        before = _package_tree(package_dir)
+        argv = [command, "--manifest", manifest, "--package", str(package_dir)]
+        if command == "apply":
+            argv.extend(["--approved-plan-hash", "0" * 64])
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            exit_code = main(argv)
+
+        diagnostic = stderr.getvalue()
+        rendered_plan = stdout.getvalue()
+        assert exit_code != 0
+        assert rendered_plan == ""
+        assert f"appbuilder {command} does not support archetype '{archetype}'" in diagnostic
+        assert "Managed regeneration currently supports CRUD packages only." in diagnostic
+        assert "plan_hash" not in diagnostic
+        assert "plan_hash" not in rendered_plan
+        assert "schema-baseline" not in diagnostic
+        assert "baseline" not in diagnostic.lower()
+        assert "legacy generated package" not in diagnostic
+        assert "legacy generated package" not in rendered_plan
+        assert _package_tree(package_dir) == before
 
 
 def test_apply_additive_plan_emits_migration_preserves_developer_service_and_updates_baseline(
@@ -825,6 +886,25 @@ def _relationship_metadata(*, with_relationship: bool) -> MetadataProject:
 def _copy_package(source: Path, destination: Path) -> Path:
     shutil.copytree(source, destination)
     return destination
+
+
+def _package_tree(package_dir: Path) -> dict[str, bytes | None]:
+    """Capture every path and file contents, including hidden files and empty directories."""
+
+    tree: dict[str, bytes | None] = {}
+    pending = [package_dir]
+    while pending:
+        current = pending.pop()
+        for child in current.iterdir():
+            relative = child.relative_to(package_dir).as_posix()
+            if child.is_symlink():
+                tree[relative] = str(child.readlink()).encode()
+            elif child.is_dir():
+                tree[relative + "/"] = None
+                pending.append(child)
+            else:
+                tree[relative] = child.read_bytes()
+    return tree
 
 
 def _package_snapshot(package_dir: Path) -> dict[str, str]:

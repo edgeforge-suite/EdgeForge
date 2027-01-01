@@ -101,8 +101,9 @@ def test_passthrough_unsupported_success_preserves_output(tmp_path, responses, e
     sentinel.write_text("unchanged")
     sentinel.chmod(0o444)
     before, mtime = snapshot(output), output.stat().st_mtime_ns
+    match = "Write operation.*unsupported" if entry == "generate" else r"does not support archetype 'passthrough-router'"
     try:
-        with pytest.raises(ValueError, match="Write operation.*unsupported"):
+        with pytest.raises(ValueError, match=match):
             if entry == "generate":
                 generate_application(metadata, output)
             elif entry == "plan":
@@ -112,7 +113,7 @@ def test_passthrough_unsupported_success_preserves_output(tmp_path, responses, e
         assert snapshot(output) == before
         assert output.stat().st_mtime_ns == mtime
         absent = tmp_path / "absent" / "app"
-        with pytest.raises(ValueError, match="Write operation.*unsupported"):
+        with pytest.raises(ValueError, match=match):
             if entry == "generate":
                 generate_application(metadata, absent)
             elif entry == "plan":
