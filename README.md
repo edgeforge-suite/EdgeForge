@@ -13,9 +13,9 @@ gateway, and owns migration, cutover and production acceptance.
 ## Quickstart
 
 - **Try the supplied example** with the [Engine quickstart](docs/quickstart.md).
-  The Workspace/Item walkthrough uses only the Engine `v5.0.0` checkout.
+  The Workspace/Item walkthrough uses only the Engine `v5.1.0` checkout.
 - **Inspect and run the Account sample** with the [illustrated Studio Guide](https://edgeforgesuite.com/guide/).
-  Check out [Studio `v5.0.1`](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.1) alongside Engine `v5.0.0`.
+  Check out [Studio `v5.0.1`](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.1) alongside [Engine `v5.1.0`](#using-engine-with-studio).
   The [Markdown walkthrough](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/docs/newcomer-journey.md)
   also shows how a developer-owned change survives regeneration.
 - **Propose a contribution** in the repository that owns the change. Use the
@@ -59,7 +59,24 @@ Key entry points behind that index: the
 (G4). The suite-level master tracker is the
 [enterprise-readiness roadmap](docs/enterprise-readiness-roadmap.md).
 
+## Using Engine with Studio
+
+The original Account walkthrough uses Engine `v5.0.0`. For a new run with
+Studio `v5.0.1`, use Engine `v5.1.0` in place of that pin. In Step 1, point
+**EdgeForge Local Repo Path** at this checkout. Keep Knowledge Assist off.
+In shared mode the operator selects the Engine checkout. For containers,
+update the runtime checkout and rebuild and recreate the Studio container
+with the same Engine source for validation.
+
+Start with an empty output directory you control. Before updating an existing
+CRUD package, back it up and [review the regeneration rules](docs/regenerate-maintain-model-design.md#crud-platform-file-protection-engine-v510).
+Studio `v5.0.1` can display file warnings. Use the Engine CLI for plans that
+require file acknowledgements.
+
 ## Suite status
+
+Engine `v5.1.0` is an Engine-only update. Manifest `2.0` and the original
+coordinated Suite baseline remain unchanged.
 
 The [Engine](https://github.com/edgeforge-suite/EdgeForge/releases/tag/v5.0.0), [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/releases/tag/v5.0.0) and
 [Knowledge Server](https://github.com/edgeforge-suite/EdgeForgeKnowledgeServer/releases/tag/v5.0.0) v5.0.0 Releases were published on
@@ -115,9 +132,8 @@ tracks work beyond that historical baseline.
 - **Plan & what's in flight** → the
   [enterprise-readiness roadmap](docs/enterprise-readiness-roadmap.md) (suite-level
   master tracker); the full doc set is indexed in [`docs/README.md`](docs/README.md).
-- **Release history** → [`CHANGELOG.md`](CHANGELOG.md) — **`[5.0.0]` source preparation**,
-  with technical acceptance recorded separately from publication; dated `[1.0.0]` through `[4.1.1]` entries remain intact.
-  Future changes accrue under `[Unreleased]`.
+- **Release history** → [`CHANGELOG.md`](CHANGELOG.md) covers Engine `v5.1.0`
+  and earlier versions. The original Suite release records retain their dated scope.
 
 **Established functional coverage (historical proof):** the CRUD, passthrough-router, and Kafka-integration
 Engine lanes are proven end to end, and **edge-contract v1 is closed and proven** —
@@ -348,6 +364,10 @@ adapter over the existing deterministic Engine functions and requires Python
 ```bash
 .venv/bin/python -m appbuilder.mcp_server
 ```
+
+FastMCP's PyPI startup update lookup is off by default for this entry point.
+Set `FASTMCP_CHECK_FOR_UPDATES=stable` or `prerelease` before starting the
+server to opt back in.
 
 Example MCP client config:
 

@@ -4,9 +4,10 @@ You are in the **Engine** repository (product **EdgeForge**, Python module and C
 `appbuilder`). Use this map to choose a starting point for yourself or your AI agent.
 
 - **Try the supplied Engine example.** The [Workspace/Item quickstart](quickstart.md)
-  uses only the Engine `v5.0.0` checkout.
+  uses only the Engine `v5.1.0` checkout.
 - **Author in Studio.** The [Account walkthrough](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/docs/newcomer-journey.md)
-  uses Studio `v5.0.1` and Engine `v5.0.0` with Knowledge Assist off.
+  was written for Studio `v5.0.1` and Engine `v5.0.0`. For a new run, use
+  [Engine `v5.1.0`](../README.md#using-engine-with-studio) with Knowledge Assist off.
 - **Propose a contribution.** Follow the owning repository's rules for
   [Engine](../CONTRIBUTING.md),
   [Studio](https://github.com/edgeforge-suite/EdgeForgeStudio/blob/main/CONTRIBUTING.md), or

@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .package_fs import package_fs
+
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     value = {}
@@ -16,5 +18,5 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return value
 
 
-def load_durable_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+def load_durable_json(path: Path, *, package: Path | None = None) -> Any:
+    return json.loads(package_fs(path, root=package).read_text(path), object_pairs_hook=_unique_object)

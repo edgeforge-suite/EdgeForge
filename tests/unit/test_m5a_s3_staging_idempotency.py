@@ -788,3 +788,66 @@ def test_legacy_writer_remains_clear_and_insert(tmp_path: Path) -> None:
     assert "MERGE INTO" not in writer
     assert "ON CONFLICT" not in writer
     assert "stagingWriter.clear" in job
+
+
+@pytest.fixture
+def retained_m5a_package(tmp_path):
+    metadata = _metadata()
+    package = tmp_path / "package"
+    generate_application(metadata, package, generation_run_id="m5a-linked-sql")
+
+    retained = package / "developer-view.sql"
+    retained.write_text("SELECT 1;\n", encoding="utf-8")
+    migration = package / "src/main/resources/db/migration/V900__developer_view.sql"
+    migration.symlink_to(retained)
+    return metadata, package, migration, retained
+
+
+def test_retained_m5a_inspects_linked_migration_without_changing_it(retained_m5a_package):
+    metadata, package, migration, retained = retained_m5a_package
+    before = retained.stat()
+    original = retained.read_bytes()
+
+    plan = build_change_plan(metadata=metadata, package_dir=package)
+    generate_application(metadata, package, generation_run_id="m5a-linked-sql")
+    repeated = build_change_plan(metadata=metadata, package_dir=package)
+    assert plan["plan_hash"] == repeated["plan_hash"]
+
+    apply_change_plan(metadata=metadata, package_dir=package, approved_plan_hash=plan["plan_hash"])
+    assert migration.readlink() == retained
+    assert retained.read_bytes() == original
+    assert retained.stat().st_mtime_ns == before.st_mtime_ns
+
+
+def test_plan_approval_detects_linked_migration_content_drift(retained_m5a_package):
+    metadata, package, migration, retained = retained_m5a_package
+    plan = build_change_plan(metadata=metadata, package_dir=package)
+    retained.write_text("SELECT 2;\n", encoding="utf-8")
+    before = _package_bytes(package)
+
+    refreshed = build_change_plan(metadata=metadata, package_dir=package)
+    assert refreshed["package_state_hash"] != plan["package_state_hash"]
+    with pytest.raises(ValueError, match="Approved Change Plan hash does not match"):
+        apply_change_plan(metadata=metadata, package_dir=package, approved_plan_hash=plan["plan_hash"])
+    assert _package_bytes(package) == before
+    assert migration.readlink() == retained
+
+
+def test_retained_batch_inventory_detects_linked_reserved_objects(retained_m5a_package):
+    metadata, package, migration, _ = retained_m5a_package
+    original = next(migration.parent.glob("V*__create_pkg_batch_metadata.sql"))
+    migration.unlink()
+    migration.symlink_to(original)
+    before = _package_bytes(package)
+
+    plan = build_change_plan(metadata=metadata, package_dir=package)
+    assert plan["classification"] == "unsafe"
+    assert any(
+        delta.get("details", {}).get("schema_id") == "pkg-batch-metadata"
+        and delta.get("details", {}).get("issue") == "duplicate"
+        for delta in plan["deltas"]
+    )
+    with pytest.raises(ValueError, match="Retained internal schema 'pkg-batch-metadata'"):
+        generate_application(metadata, package, generation_run_id="m5a-linked-sql-refused")
+    assert _package_bytes(package) == before
+    assert migration.readlink() == original

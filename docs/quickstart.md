@@ -11,7 +11,7 @@ Clone the released Engine source and run the setup and generation commands from
 the root of that checkout:
 
 ```bash
-git clone --branch v5.0.0 --depth 1 https://github.com/edgeforge-suite/EdgeForge.git
+git clone --branch v5.1.0 --depth 1 https://github.com/edgeforge-suite/EdgeForge.git
 cd EdgeForge
 ```
 

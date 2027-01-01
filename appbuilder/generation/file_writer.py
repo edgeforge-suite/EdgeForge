@@ -15,6 +15,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
+from .package_fs import package_fs
+
 Ownership = Literal["generated", "developer"]
 _VALID_OWNERSHIP = ("generated", "developer")
 
@@ -39,8 +41,8 @@ def write_generated_file(path: Path, content: str, *, ownership: Ownership = "ge
         raise ValueError(
             f"unknown ownership {ownership!r}; expected one of {_VALID_OWNERSHIP}"
         )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if ownership == "developer" and path.exists():
+    filesystem = package_fs(path)
+    if ownership == "developer" and filesystem.file_mode(path) is not None:
         return path
-    path.write_text(content, encoding="utf-8")
+    filesystem.write_text(path, content)
     return path

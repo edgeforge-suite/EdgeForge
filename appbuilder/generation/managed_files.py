@@ -27,6 +27,7 @@ from .framework_provenance import (
     has_framework_markers,
     require_compatible_package,
 )
+from .package_fs import package_fs
 from .utils import base_package
 
 RECORD_PATH = ".edgeforge/managed-files-v1.json"
@@ -154,6 +155,9 @@ class ManagedFiles:
             raise ValueError(diagnostic)
 
     def write(self, path: Path, content: str) -> None:
+        if package_fs(path, root=self.package).preflight:
+            # inspect_managed_files already validated all covered destinations.
+            return
         relative = path.relative_to(self.package).as_posix()
         previous = self.observed[relative]
         data = content.encode("utf-8")

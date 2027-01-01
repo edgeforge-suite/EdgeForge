@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import tomllib
 from collections.abc import Iterable
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +30,7 @@ from .java_emitter import (
     _fallback_update_request_class,
     _field_requires_persistence_constraint,
 )
+from .package_fs import package_fs
 from .sql_emitter import (
     _AUDIT_SQL_COLUMNS,
     _column_check_constraints,
@@ -74,9 +77,9 @@ def load_schema_baseline(output_dir: Path) -> dict[str, Any] | None:
     """Return the committed schema baseline if one exists and parses."""
 
     baseline_path = output_dir / SCHEMA_BASELINE_RELATIVE_PATH
-    if not baseline_path.exists():
+    if package_fs(baseline_path, root=output_dir).file_mode(baseline_path) is None:
         return None
-    return load_durable_json(baseline_path)
+    return load_durable_json(baseline_path, package=output_dir)
 
 
 def render_schema_baseline(
@@ -511,14 +514,34 @@ def _manifest_hash(metadata: MetadataProject) -> str:
 
 
 def _engine_version() -> str:
-    pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    package_root = Path(__file__).resolve().parents[1]
     try:
-        for line in pyproject_path.read_text(encoding="utf-8").splitlines():
-            if line.strip().startswith("version ="):
-                return line.split("=", 1)[1].strip().strip('"')
-    except OSError:
+        distribution = importlib_metadata.distribution("appbuilder")
+    except importlib_metadata.PackageNotFoundError:
+        distribution = None
+
+    if distribution is not None:
+        try:
+            # Wheel metadata distinguishes an installation from in-tree egg build metadata.
+            installed_wheel = distribution.read_text("WHEEL") is not None
+        except (AttributeError, OSError, UnicodeDecodeError):
+            installed_wheel = False
+        try:
+            installed_package_root = Path(distribution.locate_file("appbuilder")).resolve()
+        except (OSError, TypeError):
+            installed_package_root = None
+        if installed_wheel and installed_package_root == package_root:
+            return distribution.version
+
+    pyproject_path = package_root.parent / "pyproject.toml"
+    try:
+        project = tomllib.loads(pyproject_path.read_text(encoding="utf-8")).get("project", {})
+    except (OSError, tomllib.TOMLDecodeError):
         return "unknown"
-    return "unknown"
+    if project.get("name") != "appbuilder":
+        return "unknown"
+    version = project.get("version")
+    return version if isinstance(version, str) else "unknown"
 
 
 def _sha256_text(value: str) -> str:

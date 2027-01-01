@@ -11,6 +11,7 @@ from appbuilder.target_profiles.catalog import TargetProfile
 from .dependency_policy import DEPENDENCY_POLICY_ID
 from .durable_json import load_durable_json
 from .file_writer import write_generated_file
+from .package_fs import UnsafePackagePath, package_fs
 
 PROVENANCE_PATH = Path("db/generation-provenance.json")
 _NS = {"m": "http://maven.apache.org/POM/4.0.0"}
@@ -58,8 +59,9 @@ def require_compatible_package(package: Path, profile: TargetProfile) -> None:
         "Keep the existing package unchanged; use a separate fresh package/database. "
         "No application, database or history migration is supported."
     )
+    filesystem = package_fs(package, root=package)
     try:
-        pom = ET.fromstring((package / "pom.xml").read_text(encoding="utf-8"))
+        pom = ET.fromstring(filesystem.read_text(package / "pom.xml"))
         if pom.tag != f"{{{_NS['m']}}}project":
             raise ValueError(diagnostic)
         project = _unique_children(pom)
@@ -83,13 +85,13 @@ def require_compatible_package(package: Path, profile: TargetProfile) -> None:
         if version != profile.spring_boot_baseline:
             raise ValueError(diagnostic)
         provenance = package / PROVENANCE_PATH
-        if provenance.exists():
-            record = load_durable_json(provenance)
+        if filesystem.file_mode(provenance) is not None:
+            record = load_durable_json(provenance, package=package)
             if record != framework_record(version):
                 raise ValueError(diagnostic)
         baseline = package / "db/schema-baseline.json"
-        if baseline.exists():
-            value = load_durable_json(baseline)
+        if filesystem.file_mode(baseline) is not None:
+            value = load_durable_json(baseline, package=package)
             if not isinstance(value, dict):
                 raise ValueError(diagnostic)
             entries = value.get("internal_schemas", [])
@@ -102,6 +104,8 @@ def require_compatible_package(package: Path, profile: TargetProfile) -> None:
                     "spring_batch_metadata_schema_version"
                 ) != "6.0.5":
                     raise ValueError(diagnostic)
+    except UnsafePackagePath:
+        raise
     except (OSError, UnicodeError, ET.ParseError, ValueError, TypeError) as exc:
         raise ValueError(diagnostic) from exc
 
@@ -113,7 +117,7 @@ def framework_record(version: str) -> dict[str, str]:
 
 def emit_framework_provenance(package: Path, profile: TargetProfile) -> Path:
     path = package / PROVENANCE_PATH
-    if not path.exists():
+    if package_fs(path, root=package).file_mode(path) is None:
         write_generated_file(
             path,
             json.dumps(framework_record(profile.spring_boot_baseline), indent=2, sort_keys=True) + "\n",

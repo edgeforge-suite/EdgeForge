@@ -1023,7 +1023,8 @@ def _package_state_snapshot(package_dir: Path) -> dict[str, Any]:
     entries: list[dict[str, Any]] = []
     package_files = sorted(package_dir.rglob("*")) if package_dir.exists() else []
     for path in package_files:
-        if not path.is_file() or _should_skip_package_state_path(path):
+        # Bind the contents Flyway will read, including regular-file link targets.
+        if _should_skip_package_state_path(path) or not path.is_file():
             continue
         relative_path = path.relative_to(package_dir).as_posix()
         if relative_path == SCHEMA_BASELINE_RELATIVE_PATH.as_posix():
