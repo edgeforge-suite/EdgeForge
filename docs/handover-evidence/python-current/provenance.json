@@ -1,9 +1,9 @@
 {
-  "assessment_time_utc": "2027-01-01T03:36:26.453324Z",
+  "assessment_time_utc": "2027-01-01T04:25:53.424569Z",
   "audit_dependency_count": 74,
   "audit_exit_code": 0,
   "dependency_count": 74,
-  "engine_source_sha": "e828d7fd6cec9e59aa6ecbedb3b0c92cfb62a69e",
+  "engine_source_sha": "1c939561a8900b296a3cc590b13b5171204a5953",
   "exclusions": [
     "local Engine package",
     "pip/setuptools/wheel bootstrap tools"
