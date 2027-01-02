@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+import appbuilder
 from appbuilder.generation import schema_baseline
 
 
@@ -94,11 +95,13 @@ def test_engine_version_selects_running_version_when_old_metadata_is_found_first
     tmp_path: Path,
 ) -> None:
     package_root = _use_fake_source_tree(monkeypatch, tmp_path, version="5.2.0")
+    running_version = "5.1.0"
+    monkeypatch.setattr(appbuilder, "__version__", running_version)
     old_distribution = _FakeDistribution("5.0.0", package_root)
-    running_distribution = _FakeDistribution("5.1.0", package_root)
+    running_distribution = _FakeDistribution(running_version, package_root)
     _patch_distributions(monkeypatch, [old_distribution, running_distribution])
 
-    assert schema_baseline._engine_version() == "5.1.0"
+    assert schema_baseline._engine_version() == running_version
 
 
 def test_engine_version_selects_running_version_with_metadata_dirs_old_found_first(
@@ -116,8 +119,10 @@ def test_engine_version_selects_running_version_with_metadata_dirs_old_found_fir
         encoding="utf-8",
     )
     monkeypatch.setattr(schema_baseline, "__file__", str(module_file))
+    running_version = "5.1.0"
+    monkeypatch.setattr(appbuilder, "__version__", running_version)
 
-    for version in ("5.0.0", "5.1.0"):
+    for version in ("5.0.0", running_version):
         dist_info = target / f"appbuilder-{version}.dist-info"
         dist_info.mkdir()
         (dist_info / "METADATA").write_text(
@@ -147,8 +152,8 @@ def test_engine_version_selects_running_version_with_metadata_dirs_old_found_fir
         for distribution in importlib_metadata.distributions(name="appbuilder")
         if Path(distribution.locate_file("appbuilder")).resolve() == package_root.resolve()
     ]
-    assert owning_versions[:2] == ["5.0.0", "5.1.0"]
-    assert schema_baseline._engine_version() == "5.1.0"
+    assert owning_versions[:2] == ["5.0.0", running_version]
+    assert schema_baseline._engine_version() == running_version
 
 
 def test_engine_version_uses_source_when_distribution_is_missing(
