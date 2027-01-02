@@ -12,13 +12,18 @@
 > time. Generated-app Maven evidence was refreshed separately. Python and
 > Maven assessment remain independent slices of M2.
 
-The **2026-11-02** Python reference scan covers all **76** selected third-party
-packages and reports **zero findings at scan time**, after a bounded joserfc
-1.7.6 lock-only correction. The existing Authlib/dnspython selections and Python
-3.11 floor remain unchanged. The September23, October20, October25 and October29 snapshots remain under
+The current Python reference scan covers all **74** selected third-party
+packages and reports **zero findings at scan time**. The unused direct `Jinja2`
+requirement and its remaining `MarkupSafe` transitive were removed; FastMCP is
+still installed by the full source-tree `requirements.txt` profile used by
+Studio and the guide, and is exposed as the optional `server` extra for
+wheel-file installs. EdgeForge is not published on PyPI, so wheel-based server
+installation must reference the local wheel file rather than the bare
+`appbuilder` distribution name. The prior November 14 scan, its declarations,
+and the older dated snapshots remain under
 [`python-current/history/`](python-current/history/), with their original
 declarations and provenance, not relabeled as fresh proof. See the
-[current correction rationale](python-dependency-policy.md#bounded-correction-on-2026-11-02).
+[current dependency policy](python-dependency-policy.md#current-reference-scan).
 The license
 inventory flags `certifi` (MPL-2.0) for separate review; this PR makes no
 license-selection or release-clearance decision. See the actual UTC time and
@@ -28,7 +33,7 @@ tool/input provenance in [`python-current/provenance.json`](python-current/prove
 
 | Artifact | What it is | Tool |
 |---|---|---|
-| [`requirements-lock.txt`](../../requirements-lock.txt) | Selected 76-package CPython 3.11.15 / Debian 12 x86_64 reference closure, enforced by the Python CI install and audit. Not a cross-platform universal lock. | Exact inventory reconciliation after a clean constrained install in the pinned reference image |
+| [`requirements-lock.txt`](../../requirements-lock.txt) | Selected 74-package CPython 3.11.15 / Debian 12 x86_64 reference closure, enforced by the Python CI install and audit. Not a cross-platform universal lock. | Exact inventory reconciliation after a clean constrained install in the pinned reference image |
 | [`python-current/`](python-current/) | Active Python SBOM, audit, license inventory and provenance. Every inventory is checked against the installed reference environment and selected lock before publication. | `cyclonedx-bom` **7.3.0**, `pip-licenses` **5.5.5**, `pip-audit` **2.9.0** |
 | [`sbom.cdx.json`](sbom.cdx.json), [`dependency-licenses.md`](dependency-licenses.md), [`pip-audit.md`](pip-audit.md) | Historical Python evidence, including the recorded pytest advisory. Retained without relabeling or rewriting. | Tools and date recorded in those artifacts |
 | [`generated-app-dependencies.md`](generated-app-dependencies.md) | Representative generated-app Maven dependency tree + third-party license report. | Maven `dependency:tree`; `org.codehaus.mojo:license-maven-plugin` **2.5.0** |

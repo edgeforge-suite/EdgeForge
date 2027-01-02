@@ -47,19 +47,39 @@ checks pass. The existing stdout aggregate JSON and exits 0/1/2 are unchanged.
 Use the existing `--output` option to retain a detailed private diagnostic report;
 raw advisory bodies, source and credentials are not printed to CI.
 
-## Current constrained correction — 2026-11-14
+## Current reference scan
 
-The current lock updates only dnspython 2.9.0 to 2.9.2 and OpenTelemetry API
+The current lock removes the unused direct `Jinja2==3.1.6` requirement and its
+remaining `MarkupSafe==3.0.3` transitive. No Engine Python code imports Jinja2,
+and FastMCP 3.4.10 does not require it. FastMCP remains in the full source-tree
+`requirements.txt` profile used by Studio and the guide; for wheel-based server
+use it is exposed through the optional `server` extra. EdgeForge is not
+published on PyPI, so server installation must use either the source-folder
+command `python -m pip install -c requirements-lock.txt -r requirements.txt` or
+the wheel-file command `python -m pip install "<path to the appbuilder wheel>[server]"`,
+never the bare `appbuilder` distribution name. The other `requirements.txt`
+pins, reference-lock selections and Python floor are unchanged.
+
+The regenerated [`python-current/`](python-current/) evidence records the actual
+assessment input, time and complete 74-package inventory with zero findings at
+scan time. The prior November 14 outputs and declarations are preserved
+byte-for-byte in [`history/2026-11-14/`](python-current/history/2026-11-14/);
+the dated corrections below retain their original scope. These package reports
+do not establish new Suite acceptance, whole-image clearance or publication
+authorization.
+
+## Historical constrained correction — 2026-11-14
+
+The November 14 lock updated only dnspython 2.9.0 to 2.9.2 and OpenTelemetry API
 1.45.1 to 1.45.2 for
 [GHSA-vvf4-9x63-8xvv](https://github.com/advisories/GHSA-vvf4-9x63-8xvv) and
 [GHSA-mf5v-w3w3-f6cg](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
-The other 74 reference pins, direct requirements and Python floor are unchanged.
-The regenerated [`python-current/`](python-current/) evidence records the actual
+The other 74 reference pins, direct requirements and Python floor were unchanged.
+The regenerated [`python-current/`](python-current/) evidence recorded the actual
 assessment input, time and complete 76-package inventory. The original November 2
 outputs and declarations are preserved byte-for-byte in
 [`history/2026-11-02/`](python-current/history/2026-11-02/); the dated correction
-below retains its original scope. These package reports do not establish new
-Suite acceptance, whole-image clearance or publication authorization.
+below retains its original scope.
 
 ## Bounded correction on 2026-11-02
 
@@ -257,6 +277,12 @@ retention references are archive-relative; maintainer archive persistence is a
 separate parent-owned action.
 
 ## Historical evidence
+
+The November 14 `python-current` snapshot is preserved byte-for-byte under
+[`python-current/history/2026-11-14/`](python-current/history/2026-11-14/), with
+its matching requirements/lock and actual original provenance. Its 76-package
+zero-finding result describes that historical scan, not the current 74-package
+closure.
 
 The previous `python-current` snapshot is preserved byte-for-byte under
 [`python-current/history/2026-09-23/`](python-current/history/2026-09-23/), with
