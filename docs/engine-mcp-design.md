@@ -78,9 +78,16 @@ FastMCP's PyPI startup update lookup is off by default for this entry point.
 Set `FASTMCP_CHECK_FOR_UPDATES=stable` or `prerelease` before starting the
 server to opt back in.
 
-Engine v5 requires Python 3.11+, including its FastMCP entry point. FastMCP is
-an unconditional declared dependency; older interpreter installs are not a
-supported non-MCP subset. This supersedes the earlier version-marker guidance.
+Engine v5 requires Python 3.11+. FastMCP is an optional server dependency.
+EdgeForge is not published on PyPI, so pip must not resolve the bare
+`appbuilder` distribution name online. The two safe ways to install server
+support are:
+
+- From the source folder: `python -m pip install -c requirements-lock.txt -r requirements.txt`
+- From a wheel file: `python -m pip install "<path to the appbuilder wheel>[server]"`
+
+The small default wheel install supports generation without the server;
+starting this entry point there exits with those safe install instructions.
 
 Example Studio / Claude Code / Codex client config:
 

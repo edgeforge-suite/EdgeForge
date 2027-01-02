@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -8,6 +9,11 @@ from pathlib import Path
 import pytest
 
 from appbuilder import mcp_server
+
+requires_fastmcp = pytest.mark.skipif(
+    importlib.util.find_spec("fastmcp") is None,
+    reason='requires optional server dependencies: install appbuilder[server]',
+)
 
 
 class _FakeMcp:
@@ -40,6 +46,7 @@ def test_main_preserves_explicit_fastmcp_update_lookup_choice(
     assert run_calls == ["prerelease"]
 
 
+@requires_fastmcp
 def test_mcp_startup_does_not_call_fastmcp_update_http_path(tmp_path: Path) -> None:
     repo_root = Path(__file__).resolve().parents[2]
     probe = tmp_path / "mcp_update_probe.py"
@@ -87,3 +94,38 @@ def test_mcp_startup_does_not_call_fastmcp_update_http_path(tmp_path: Path) -> N
 
     assert result.returncode == 0, result.stderr
     assert "FastMCP update-check HTTP path was invoked" not in result.stderr
+
+
+def test_create_mcp_server_reports_missing_optional_dependency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "fastmcp", None)
+
+    with pytest.raises(RuntimeError, match="EdgeForge is not on PyPI") as exc_info:
+        mcp_server.create_mcp_server()
+
+    message = str(exc_info.value)
+    assert "python -m pip install -c requirements-lock.txt -r requirements.txt" in message
+    assert 'python -m pip install "<path to the appbuilder wheel>[server]"' in message
+    assert 'pip install "appbuilder' not in message
+
+
+def test_main_prints_missing_optional_dependency_without_traceback(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def missing_dependency() -> object:
+        raise mcp_server._ServerDependencyError(mcp_server.SERVER_DEPENDENCY_MESSAGE)
+
+    monkeypatch.setattr(mcp_server, "create_mcp_server", missing_dependency)
+
+    with pytest.raises(SystemExit) as exc_info:
+        mcp_server.main()
+
+    assert exc_info.value.code == 1
+    captured = capsys.readouterr()
+    assert "EdgeForge is not on PyPI" in captured.err
+    assert "python -m pip install -c requirements-lock.txt -r requirements.txt" in captured.err
+    assert 'python -m pip install "<path to the appbuilder wheel>[server]"' in captured.err
+    assert 'pip install "appbuilder' not in captured.err
+    assert "Traceback" not in captured.err

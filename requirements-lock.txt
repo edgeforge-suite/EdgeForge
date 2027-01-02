@@ -3,8 +3,6 @@
 # This excludes installer bootstrap tools (pip, setuptools, wheel) and the local EdgeForge package.
 # Refresh only with a reviewed Python evidence update; platform-conditional packages may differ elsewhere.
 Authlib==1.9.1
-Jinja2==3.1.6
-MarkupSafe==3.0.3
 PyJWT==2.15.0
 PyYAML==6.0.3
 Pygments==2.21.0

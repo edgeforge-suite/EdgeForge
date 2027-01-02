@@ -326,6 +326,15 @@ a PR list here.
 
 ## Local Run
 
+The source-tree `requirements.txt` install is the full profile used by Studio
+and the guide, including the optional MCP server dependencies. EdgeForge is not
+published on PyPI, so pip must not resolve the bare `appbuilder` distribution
+name online. A built wheel's default install is the small generation profile.
+The two safe ways to install server support are:
+
+- From the source folder: `python -m pip install -c requirements-lock.txt -r requirements.txt`
+- From a wheel file: `python -m pip install "<path to the appbuilder wheel>[server]"`
+
 Install dependencies:
 
 ```bash
@@ -359,7 +368,10 @@ mvn clean compile
 
 Phase 4 exposes EdgeForge Engine as a local stdio MCP server. It is a thin
 adapter over the existing deterministic Engine functions and requires Python
-3.11+ (the Engine v5 minimum, including FastMCP):
+3.11+. The source-tree `requirements.txt` install above includes its optional
+server dependencies. When installing a built wheel instead of using that full
+source-tree setup, use the wheel-file command above; the default small wheel
+install does not start the server and reports both safe install commands:
 
 ```bash
 .venv/bin/python -m appbuilder.mcp_server
