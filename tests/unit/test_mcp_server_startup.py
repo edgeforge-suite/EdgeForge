@@ -101,8 +101,13 @@ def test_create_mcp_server_reports_missing_optional_dependency(
 ) -> None:
     monkeypatch.setitem(sys.modules, "fastmcp", None)
 
-    with pytest.raises(RuntimeError, match=r'appbuilder\[server\]'):
+    with pytest.raises(RuntimeError, match="EdgeForge is not on PyPI") as exc_info:
         mcp_server.create_mcp_server()
+
+    message = str(exc_info.value)
+    assert "python -m pip install -c requirements-lock.txt -r requirements.txt" in message
+    assert 'python -m pip install "<path to the appbuilder wheel>[server]"' in message
+    assert 'pip install "appbuilder' not in message
 
 
 def test_main_prints_missing_optional_dependency_without_traceback(
@@ -110,10 +115,7 @@ def test_main_prints_missing_optional_dependency_without_traceback(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     def missing_dependency() -> object:
-        raise mcp_server._ServerDependencyError(
-            "The Engine MCP server requires the optional server dependencies. "
-            'Install them with: python -m pip install "appbuilder[server]"'
-        )
+        raise mcp_server._ServerDependencyError(mcp_server.SERVER_DEPENDENCY_MESSAGE)
 
     monkeypatch.setattr(mcp_server, "create_mcp_server", missing_dependency)
 
@@ -122,5 +124,8 @@ def test_main_prints_missing_optional_dependency_without_traceback(
 
     assert exc_info.value.code == 1
     captured = capsys.readouterr()
-    assert 'python -m pip install "appbuilder[server]"' in captured.err
+    assert "EdgeForge is not on PyPI" in captured.err
+    assert "python -m pip install -c requirements-lock.txt -r requirements.txt" in captured.err
+    assert 'python -m pip install "<path to the appbuilder wheel>[server]"' in captured.err
+    assert 'pip install "appbuilder' not in captured.err
     assert "Traceback" not in captured.err

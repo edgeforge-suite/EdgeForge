@@ -10,6 +10,16 @@ from appbuilder.mcp.tools import ENGINE_MCP_TOOLS
 SERVER_NAME = "edgeforge-engine"
 
 
+SERVER_DEPENDENCY_MESSAGE = (
+    "The Engine MCP server requires the optional server dependencies. "
+    "EdgeForge is not on PyPI. "
+    "Install them from the source folder with: "
+    "python -m pip install -c requirements-lock.txt -r requirements.txt "
+    "or from a wheel file with: "
+    'python -m pip install "<path to the appbuilder wheel>[server]"'
+)
+
+
 class _ServerDependencyError(RuntimeError):
     """Raised when the optional MCP server dependencies are not installed."""
 
@@ -29,10 +39,7 @@ def create_mcp_server() -> object:
     except ModuleNotFoundError as exc:
         if exc.name != "fastmcp":
             raise
-        raise _ServerDependencyError(
-            "The Engine MCP server requires the optional server dependencies. "
-            'Install them with: python -m pip install "appbuilder[server]"'
-        ) from exc
+        raise _ServerDependencyError(SERVER_DEPENDENCY_MESSAGE) from exc
 
     mcp = FastMCP(SERVER_NAME)
     register_tools(mcp)
